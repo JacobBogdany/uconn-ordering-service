@@ -672,6 +672,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
     const { balance, ...receipt } = (await response.json()) as CreateOrderResponse;
     const order: Order = { ...receipt, customer_name: demoAuth.display_name };
+    setOrders((prev) => [order, ...prev]);
     setApiBalance((prev) => (prev ? { ...prev, huskybucks_balance: balance.huskybucks_balance } : prev));
     void refreshBalance();
     idempotencyRef.current = null;

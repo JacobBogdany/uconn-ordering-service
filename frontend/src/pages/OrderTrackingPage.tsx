@@ -28,21 +28,27 @@ export default function OrderTrackingPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const { getOrderById, cancelOrder, demoAuth } = useDemo();
   const navigate = useNavigate();
-  const [order, setOrder] = useState<Order | undefined>(() => getOrderById(orderId ?? ''));
+  const [apiOrder, setApiOrder] = useState<Order | undefined>(undefined);
   const [isMockOrder, setIsMockOrder] = useState(Boolean(getOrderById(orderId ?? '')));
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const localOrder = getOrderById(orderId ?? '');
+  const order = isMockOrder ? (localOrder ?? apiOrder) : (apiOrder ?? localOrder);
+
   const refresh = useCallback(async () => {
     if (!orderId || !demoAuth) return;
+    setIsRefreshing(true);
     try {
       const response = await fetch(`${API_BASE_URL}/api/orders/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${demoAuth.access_token}` } });
       if (response.status === 503 || response.status === 404) {
-        setOrder(getOrderById(orderId));
-        setIsMockOrder(Boolean(getOrderById(orderId)));
+        setApiOrder(undefined);
+        setIsMockOrder(true);
       } else if (!response.ok) {
         throw new Error(`Order refresh failed (${response.status}).`);
       } else {
-        setOrder(await response.json() as Order);
+        setApiOrder(await response.json() as Order);
         setIsMockOrder(false);
       }
       setError(null);
@@ -50,8 +56,9 @@ export default function OrderTrackingPage() {
       setError(cause instanceof Error ? cause.message : 'Unable to refresh order status.');
     } finally {
       setLoading(false);
+      setIsRefreshing(false);
     }
-  }, [orderId, demoAuth, getOrderById]);
+  }, [orderId, demoAuth]);
 
   useEffect(() => {
     let ignore = false;
@@ -83,6 +90,25 @@ export default function OrderTrackingPage() {
 
   return (
     <div className="max-w-md mx-auto">
+      <div className="mb-4 flex items-center justify-between">
+        <button
+          onClick={() => navigate('/locations')}
+          className="text-sm font-semibold text-blue-800 hover:text-blue-900"
+        >
+          ← Back to Dining
+        </button>
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          disabled={isRefreshing}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 active:bg-gray-100 disabled:opacity-50"
+          aria-label="Refresh order status"
+        >
+          <span className={`inline-block ${isRefreshing ? 'animate-spin' : ''}`}>🔄</span>
+          <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
+        </button>
+      </div>
+
       {error && <p role="status" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Could not refresh order status. Showing the last available update.</p>}
       {/* Pickup Code Banner */}
       <div className={`rounded-2xl p-6 mb-6 text-center ${isCancelled ? 'bg-red-50 border-2 border-red-200' : 'bg-blue-700 text-white'}`}>
