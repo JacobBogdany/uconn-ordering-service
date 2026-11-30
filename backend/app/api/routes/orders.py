@@ -28,14 +28,13 @@ def _client():
     return client
 
 
-def _order_detail(client, row: dict[str, Any]) -> dict[str, Any]:
-    location_result = client.table("locations").select("id,name").eq("id", row["location_id"]).limit(1).execute()
-    locations = location_result.data or []
-    if not locations:
-        raise HTTPException(404, "Order location not found.")
-    items_result = client.table("order_items").select("*").eq("order_id", row["id"]).order("line_no").execute()
+def _format_order_detail(
+    row: dict[str, Any],
+    location_name: str,
+    raw_items: list[dict[str, Any]],
+) -> dict[str, Any]:
     items = []
-    for item in items_result.data or []:
+    for item in raw_items:
         unit = float(item["unit_price"])
         items.append({
             "id": str(item["id"]), "menu_item_id": str(item["menu_item_id"]) if item.get("menu_item_id") else None,
@@ -45,31 +44,70 @@ def _order_detail(client, row: dict[str, Any]) -> dict[str, Any]:
         })
     return {
         "order_id": str(row["id"]), "pickup_code": row["pickup_code"], "status": row["status"],
-        "location_id": str(row["location_id"]), "location_name": locations[0]["name"],
+        "location_id": str(row["location_id"]), "location_name": location_name,
         "total_amount": float(row["total_amount"]), "payment_method": row["payment_method"],
         "estimated_prep_minutes": int(row.get("estimated_prep_minutes", 10)),
         "created_at": row["created_at"], "items": items,
     }
 
 
+def _order_detail(client, row: dict[str, Any]) -> dict[str, Any]:
+    location_result = client.table("locations").select("id,name").eq("id", row["location_id"]).limit(1).execute()
+    locations = location_result.data or []
+    if not locations:
+        raise HTTPException(404, "Order location not found.")
+    items_result = client.table("order_items").select("*").eq("order_id", row["id"]).order("line_no").execute()
+    return _format_order_detail(row, locations[0]["name"], items_result.data or [])
+
+
 @router.get("/orders/queue")
-def get_queue(location_id: str = Query(min_length=1), identity: dict[str, Any] = Depends(require_operator)):
+def get_queue(
+    location_id: str | None = Query(default=None, min_length=1),
+    identity: dict[str, Any] = Depends(require_operator),
+):
     client = _client()
-    result = (client.table("orders").select("*").eq("location_id", location_id)
-              .in_("status", list(ACTIVE)).order("created_at").execute())
+    query = client.table("orders").select("*").in_("status", list(ACTIVE))
+    if location_id:
+        query = query.eq("location_id", location_id)
+    result = query.order("created_at").execute()
     rows = result.data or []
     if not rows:
         return {"location_id": location_id, "received": [], "prepping": [], "ready": []}
-    profile_ids = list({row["user_id"] for row in rows})
+
+    order_ids = [str(row["id"]) for row in rows]
+    location_ids = list({str(row["location_id"]) for row in rows})
+    profile_ids = list({str(row["user_id"]) for row in rows})
+
+    locations_data = client.table("locations").select("id,name").in_("id", location_ids).execute().data or []
+    location_names = {str(loc["id"]): loc["name"] for loc in locations_data}
+
+    items_data = (
+        client.table("order_items")
+        .select("*")
+        .in_("order_id", order_ids)
+        .order("line_no")
+        .execute()
+        .data
+        or []
+    )
+    items_by_order: dict[str, list[dict[str, Any]]] = {}
+    for item in items_data:
+        items_by_order.setdefault(str(item["order_id"]), []).append(item)
+
     profiles = client.table("profiles").select("id,display_name").in_("id", profile_ids).execute().data or []
-    names = {p["id"]: p["display_name"] for p in profiles}
+    names = {str(p["id"]): p["display_name"] for p in profiles}
+
     groups = {"RECEIVED": [], "PREPPING": [], "READY": []}
     now = datetime.now(timezone.utc)
     for row in rows:
-        detail = _order_detail(client, row)
+        oid = str(row["id"])
+        loc_name = location_names.get(str(row["location_id"]))
+        if not loc_name:
+            raise HTTPException(404, "Order location not found.")
+        detail = _format_order_detail(row, loc_name, items_by_order.get(oid, []))
         created = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
         groups[row["status"]].append({
-            **detail, "customer_name": names.get(row["user_id"], "Student"),
+            **detail, "customer_name": names.get(str(row["user_id"]), "Student"),
             "time_elapsed_minutes": max(0, int((now - created).total_seconds() // 60)),
         })
     return {"location_id": location_id, "received": groups["RECEIVED"],

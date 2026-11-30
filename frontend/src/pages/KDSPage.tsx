@@ -1,9 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDemo } from '../context/DemoContext';
 import type { Order, OrderStatus } from '../types';
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 type QueueResponse = { received: Order[]; prepping: Order[]; ready: Order[] };
+
+function applyPendingMutations(orders: Order[], pending: Map<string, OrderStatus>): Order[] {
+  if (pending.size === 0) return orders;
+  return orders
+    .filter((order) => pending.get(order.order_id) !== 'COMPLETED')
+    .map((order) => {
+      const pendingStatus = pending.get(order.order_id);
+      return pendingStatus ? { ...order, status: pendingStatus } : order;
+    });
+}
 
 function timeElapsed(createdAt: string): string {
   const diff = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000);
@@ -23,8 +33,8 @@ function OrderCard({ order, onAdvance, busy }: { order: Order; onAdvance: () => 
   );
 }
 
-function Column({ title, color, orders, busyId, onAdvance }: { title: string; color: string; orders: Order[]; busyId: string | null; onAdvance: (orderId: string) => void }) {
-  return <div className="flex min-w-0 flex-col gap-3"><div className={`flex items-center gap-2 border-b-2 pb-2 ${color}`}><span className="font-bold text-gray-700">{title}</span><span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">{orders.length}</span></div>{orders.length ? orders.map((order) => <OrderCard key={order.order_id} order={order} busy={busyId === order.order_id} onAdvance={() => onAdvance(order.order_id)} />) : <div className="py-8 text-center text-sm text-gray-300">No orders</div>}</div>;
+function Column({ title, color, orders, busyIds, onAdvance }: { title: string; color: string; orders: Order[]; busyIds: Set<string>; onAdvance: (orderId: string) => void }) {
+  return <div className="flex min-w-0 flex-col gap-3"><div className={`flex items-center gap-2 border-b-2 pb-2 ${color}`}><span className="font-bold text-gray-700">{title}</span><span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">{orders.length}</span></div>{orders.length ? orders.map((order) => <OrderCard key={order.order_id} order={order} busy={busyIds.has(order.order_id)} onAdvance={() => onAdvance(order.order_id)} />) : <div className="py-8 text-center text-sm text-gray-300">No orders</div>}</div>;
 }
 
 export default function KDSPage() {
@@ -37,45 +47,81 @@ export default function KDSPage() {
         ['RECEIVED', 'PREPPING', 'READY'].includes(order.status)
     )
   );
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(() => new Date());
   const [error, setError] = useState<string | null>(null);
 
-  const loadQueue = useCallback(async () => {
+  const mockOrdersRef = useRef(mockOrders);
+  useEffect(() => {
+    mockOrdersRef.current = mockOrders;
+  }, [mockOrders]);
+
+  const pollSeqRef = useRef(0);
+  const mutationEpochRef = useRef(0);
+  const inFlightPollRef = useRef(false);
+  const pendingMutationsRef = useRef<Map<string, OrderStatus>>(new Map());
+
+  const loadQueue = useCallback(async (force = false) => {
     if (!demoAuth) return;
+    if (!force && inFlightPollRef.current) return;
+
+    const seq = ++pollSeqRef.current;
+    const epochAtStart = mutationEpochRef.current;
+    inFlightPollRef.current = true;
     setIsRefreshing(true);
-    const selected = locationFilter === 'all' ? locations : locations.filter((location) => location.id === locationFilter);
+
     try {
-      const results = await Promise.all(selected.map(async (location) => {
-        const response = await fetch(`${API_BASE_URL}/api/orders/queue?location_id=${encodeURIComponent(location.id)}`, { headers: { Authorization: `Bearer ${demoAuth.access_token}` } });
-        if (response.status === 503) return null;
-        if (!response.ok) throw new Error(`Queue refresh failed (${response.status}).`);
-        return await response.json() as QueueResponse;
-      }));
-      if (results.some((result) => result === null)) {
-        setQueue(mockOrders.filter((order) => (locationFilter === 'all' || order.location_id === locationFilter) && ['RECEIVED', 'PREPPING', 'READY'].includes(order.status)));
+      const url = locationFilter === 'all'
+        ? `${API_BASE_URL}/api/orders/queue`
+        : `${API_BASE_URL}/api/orders/queue?location_id=${encodeURIComponent(locationFilter)}`;
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${demoAuth.access_token}` },
+      });
+
+      if (seq !== pollSeqRef.current) return;
+
+      if (response.status === 503) {
+        if (epochAtStart !== mutationEpochRef.current) return;
+        const local = mockOrdersRef.current.filter(
+          (order) =>
+            (locationFilter === 'all' || order.location_id === locationFilter) &&
+            ['RECEIVED', 'PREPPING', 'READY'].includes(order.status)
+        );
+        setQueue(applyPendingMutations(local, pendingMutationsRef.current));
+      } else if (!response.ok) {
+        throw new Error(`Queue refresh failed (${response.status}).`);
       } else {
-        setQueue(results.flatMap((result) => result ? [...result.received, ...result.prepping, ...result.ready] : []));
+        const result = await response.json() as QueueResponse;
+        if (seq !== pollSeqRef.current) return;
+        if (epochAtStart !== mutationEpochRef.current) return;
+        const serverOrders = [...result.received, ...result.prepping, ...result.ready];
+        setQueue(applyPendingMutations(serverOrders, pendingMutationsRef.current));
       }
+
       setLastRefreshedAt(new Date());
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to refresh the queue.');
+      if (seq === pollSeqRef.current) {
+        setError(cause instanceof Error ? cause.message : 'Unable to refresh the queue.');
+      }
     } finally {
-      setIsRefreshing(false);
+      if (seq === pollSeqRef.current) {
+        inFlightPollRef.current = false;
+        setIsRefreshing(false);
+      }
     }
-  }, [demoAuth, locations, locationFilter, mockOrders]);
+  }, [demoAuth, locationFilter]);
 
   useEffect(() => {
     let ignore = false;
-    const run = async () => {
-      if (!ignore) await loadQueue();
+    const run = async (force = false) => {
+      if (!ignore) await loadQueue(force);
     };
-    // Immediate refresh on mount / filter change / mockOrders change
-    void run();
-    // Periodic refresh every 5 seconds
-    const timer = window.setInterval(() => void run(), 5000);
+    // Immediate refresh on mount / filter change
+    void run(true);
+    // Periodic refresh every 5 seconds (skips if a poll is already in flight)
+    const timer = window.setInterval(() => void run(false), 5000);
     return () => {
       ignore = true;
       window.clearInterval(timer);
@@ -84,13 +130,14 @@ export default function KDSPage() {
 
   async function advance(orderId: string) {
     const order = queue.find((item) => item.order_id === orderId);
-    if (!order || !demoAuth) return;
+    if (!order || !demoAuth || busyIds.has(orderId)) return;
     const next: Partial<Record<OrderStatus, OrderStatus>> = { RECEIVED: 'PREPPING', PREPPING: 'READY', READY: 'COMPLETED' };
     const nextStatus = next[order.status];
     if (!nextStatus) return;
 
-    // Snapshot previous queue for rollback if server update fails
-    const previousQueue = queue;
+    // Mark mutation epoch & pending status so any in-flight poll cannot revert this card
+    mutationEpochRef.current += 1;
+    pendingMutationsRef.current.set(orderId, nextStatus);
 
     // Optimistic UI update: instantly update status or remove completed order
     if (nextStatus === 'COMPLETED') {
@@ -103,7 +150,7 @@ export default function KDSPage() {
     // Also advance in context / localStorage immediately
     advanceOrderStatus(orderId);
 
-    setBusyId(orderId);
+    setBusyIds((prev) => new Set(prev).add(orderId));
     try {
       const response = await fetch(`${API_BASE_URL}/api/orders/${encodeURIComponent(orderId)}/status`, {
         method: 'PATCH',
@@ -120,11 +167,22 @@ export default function KDSPage() {
       }
       setError(null);
     } catch (cause) {
-      // Revert optimistic update on failure
-      setQueue(previousQueue);
+      // Revert only this order on failure
+      setQueue((prev) => {
+        if (nextStatus === 'COMPLETED') {
+          return prev.some((item) => item.order_id === orderId) ? prev : [...prev, order];
+        }
+        return prev.map((item) => (item.order_id === orderId ? { ...item, status: order.status } : item));
+      });
       setError(cause instanceof Error ? cause.message : 'Unable to update the order.');
     } finally {
-      setBusyId(null);
+      pendingMutationsRef.current.delete(orderId);
+      mutationEpochRef.current += 1;
+      setBusyIds((prev) => {
+        const nextSet = new Set(prev);
+        nextSet.delete(orderId);
+        return nextSet;
+      });
     }
   }
 
@@ -144,7 +202,7 @@ export default function KDSPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => void loadQueue()}
+            onClick={() => void loadQueue(true)}
             disabled={isRefreshing}
             className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 active:bg-gray-100 disabled:opacity-50"
             aria-label="Refresh orders"
@@ -173,9 +231,9 @@ export default function KDSPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Column title="New Orders" orders={received} color="border-blue-400" busyId={busyId} onAdvance={advance} />
-          <Column title="In Preparation" orders={prepping} color="border-orange-400" busyId={busyId} onAdvance={advance} />
-          <Column title="Ready for Pickup" orders={ready} color="border-green-500" busyId={busyId} onAdvance={advance} />
+          <Column title="New Orders" orders={received} color="border-blue-400" busyIds={busyIds} onAdvance={advance} />
+          <Column title="In Preparation" orders={prepping} color="border-orange-400" busyIds={busyIds} onAdvance={advance} />
+          <Column title="Ready for Pickup" orders={ready} color="border-green-500" busyIds={busyIds} onAdvance={advance} />
         </div>
       )}
     </div>
