@@ -4,6 +4,10 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import httpx
+try:
+    from postgrest.exceptions import APIError
+except ImportError:  # pragma: no cover
+    APIError = None
 
 from app.api.router import api_router
 from app.config import get_settings
@@ -36,6 +40,21 @@ async def httpx_exception_handler(request: Request, exc: httpx.RequestError):
     )
 
 
+if APIError:
+    @app.exception_handler(APIError)
+    async def postgrest_exception_handler(request: Request, exc: APIError):
+        logger.error("Supabase API error: %s", exc)
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={
+                "code": "DATABASE_ERROR",
+                "message": getattr(exc, "message", str(exc)),
+                "details": getattr(exc, "details", None),
+                "hint": getattr(exc, "hint", None),
+            },
+        )
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.exception("Unhandled server error: %s", exc)
@@ -50,4 +69,5 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(api_router)
+
 
