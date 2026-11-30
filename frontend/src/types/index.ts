@@ -167,6 +167,31 @@ export interface CreateOrderResponse {
   };
 }
 
+export type QuoteLineStatus = 'OK' | 'UNAVAILABLE' | 'NOT_FOUND' | 'INVALID';
+
+export interface QuoteLine {
+  /** Position in the request, i.e. the cart line index. */
+  index: number;
+  menu_item_id: string;
+  status: QuoteLineStatus;
+  message: string | null;
+  item_name: string | null;
+  unit_price: number | null; // null unless status === 'OK'
+  line_total: number | null;
+}
+
+/** POST /api/orders/quote: read-only server pricing of the cart (same body as POST /api/orders). */
+export interface QuoteResponse {
+  location_id: string;
+  location_name: string;
+  location_open: boolean;
+  lines: QuoteLine[];
+  total_amount: number; // OK lines only
+  huskybucks_balance: number;
+  sufficient_funds: boolean;
+  can_checkout: boolean;
+}
+
 /** GET /api/orders/{id}: the persisted order representation, excluding balance. */
 export type OrderDetailResponse = Omit<CreateOrderResponse, 'balance'> & { customer_name?: string };
 

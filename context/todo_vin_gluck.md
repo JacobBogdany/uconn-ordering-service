@@ -36,10 +36,19 @@ Own balance display, customization, cart, server-side pricing, and simulated che
 
 ## Milestone 3 — Week 3 (Nov 23–29): Checkout integration and edge cases
 
-- [ ] Integrate checkout with Jacob’s live catalog/modifier response and Vincent’s order lifecycle endpoints.
-- [ ] Verify that cart display and server total agree for combinations, quantities, and notes; handle changed/unavailable menu items gracefully.
-- [ ] Confirm balance remains nonnegative and order snapshots preserve the purchased item/options if catalog data later changes.
-- [ ] Support any agreed cancellation/refund behavior only if time permits and implement it transactionally; otherwise document it as out of scope.
-- [ ] Walk through checkout on Jacob’s deployed app and fix the highest-impact mobile and error-state issues; send deployment/configuration issues to Jacob rather than changing deployment settings.
+- [x] Integrate checkout with Jacob’s live catalog/modifier response and Vincent’s order lifecycle endpoints. (Quote and checkout read the same catalog tables the catalog routes serve; the receipt shape is shared with `GET /api/orders/{id}`.)
+- [x] Verify that cart display and server total agree for combinations, quantities, and notes; handle changed/unavailable menu items gracefully. (`POST /api/orders/quote`; the cart shows the server's total, flags bad lines and offers one-click removal.)
+- [x] Confirm balance remains nonnegative and order snapshots preserve the purchased item/options if catalog data later changes. (Verified against a real Postgres in `verify_checkout_sql.py`.)
+- [x] Support any agreed cancellation/refund behavior only if time permits and implement it transactionally; otherwise document it as out of scope. (Documented as out of scope; see checkout_contract.md section 7.)
+- [ ] Walk through checkout on Jacob’s deployed app and fix the highest-impact mobile and error-state issues; send deployment/configuration issues to Jacob rather than changing deployment settings. (Needs the deployed URL and a browser; not done yet.)
 
 **Acceptance:** deployed customer flow can browse, customize, pay with the agreed simulated method, receive one pickup code, and enter tracking with accurate receipt details.
+
+**Handoff (Milestone 3):**
+- **New endpoint:** `POST /api/orders/quote` (`routes/checkout.py`, `services/checkout_service.quote_order`, `checkout_rules.quote_order`). Read-only, student session, same body as `POST /api/orders` minus the idempotency header. No migration needed.
+- **Frontend:** `DemoContext` quotes the cart on every change and exposes `cartQuote`, `cartQuoteLoading`, `cartPriceNotices` and `removeUnavailableLines`; `CartDrawer` shows per-line problems, price-change notices and a disabled Place Order until the cart is clean. Mock mode (API `503`) keeps the local estimate.
+- **Tests:** `pytest backend/tests` now has 63 tests (8 new quote tests, including quote total == charged total for mixed lines/quantities/notes). `verify_checkout_sql.py` adds snapshot-immutability and nonnegative-balance checks.
+- **Out of scope:** cancellation/refunds for persisted orders (documented in the contract).
+- **For Jacob (deployment):** no new env vars or migrations. Run the two walkthrough checks below after redeploying.
+- **Walkthrough still to do on the deployed app (mobile width):** (1) add a customized latte plus a muffin, confirm the drawer total equals the receipt total; (2) as operator, mark the muffin unavailable while it is in the cart, then confirm the drawer flags it and checkout is blocked until it is removed; (3) place one order and confirm exactly one pickup code and the tracking page matches the receipt.
+

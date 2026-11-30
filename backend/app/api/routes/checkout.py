@@ -17,6 +17,7 @@ from app.checkout_schemas import (
     BalanceResponse,
     CreateOrderRequest,
     CreateOrderResponse,
+    QuoteResponse,
 )
 from app.database import get_supabase_client
 from app.security.authorization import require_student
@@ -63,6 +64,35 @@ def get_my_balance(identity: dict[str, Any] = Depends(require_student)) -> Balan
         flex_passes=int(row["flex_passes"]),
         dining_points=int(row["dining_points"]),
     )
+
+
+@router.post(
+    "/orders/quote",
+    response_model=QuoteResponse,
+    responses={404: {"model": ApiErrorResponse}, 422: {"model": ApiErrorResponse}},
+)
+def quote_order(
+    payload: CreateOrderRequest,
+    identity: dict[str, Any] = Depends(require_student),
+) -> QuoteResponse:
+    """Read-only price check for the cart; nothing is charged, stored or locked.
+
+    Same body as `POST /orders` (ids, quantities, options, notes only; no prices).
+    Each line comes back OK with the server's current price, or UNAVAILABLE / NOT_FOUND /
+    INVALID with a message, so the cart can show exactly what changed before checkout.
+    """
+    client = get_supabase_client()
+    if client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase is not configured; the frontend uses its mock pricing.",
+        )
+    try:
+        return checkout_service.quote_order(client, identity["sub"], payload)
+    except CheckoutError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.to_detail()) from error
+    except checkout_service.CheckoutUnavailable as error:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error)) from error
 
 
 @router.post(

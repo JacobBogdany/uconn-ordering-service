@@ -19,7 +19,12 @@ from typing import Any
 
 from postgrest.exceptions import APIError
 
-from app.checkout_schemas import CreateOrderRequest, CreateOrderResponse
+from app.checkout_schemas import (
+    CreateOrderRequest,
+    CreateOrderResponse,
+    QuoteLineOut,
+    QuoteResponse,
+)
 from app.services.checkout_rules import (
     CatalogSnapshot,
     CheckoutError,
@@ -27,7 +32,9 @@ from app.services.checkout_rules import (
     MenuItemRow,
     ModifierGroupRow,
     ModifierOptionRow,
+    money,
     price_order,
+    quote_order as quote_rules,
 )
 
 logger = logging.getLogger(__name__)
@@ -54,6 +61,14 @@ def _canonical_option(value: str) -> str:
         return str(uuid.UUID(str(value)))
     except (ValueError, AttributeError, TypeError):
         return value
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(str(value))
+        return True
+    except (ValueError, AttributeError, TypeError):
+        return False
 
 
 def normalize_request(request: CreateOrderRequest) -> CreateOrderRequest:
@@ -84,7 +99,9 @@ def load_catalog_snapshot(client: Any, request: CreateOrderRequest) -> CatalogSn
         else None
     )
 
-    item_ids = sorted({line.menu_item_id for line in request.items})
+    # Non-UUID ids (stale mock data in an old cart) can never match a row; skip the query
+    # for them so the database is not asked to cast them. The rules report them as NOT_FOUND.
+    item_ids = sorted({line.menu_item_id for line in request.items if _is_uuid(line.menu_item_id)})
     item_rows = (
         client.table("menu_items")
         .select("id, location_id, name, base_price, is_available")
@@ -92,6 +109,8 @@ def load_catalog_snapshot(client: Any, request: CreateOrderRequest) -> CatalogSn
         .execute()
         .data
         or []
+        if item_ids
+        else []
     )
     group_rows = (
         client.table("modifier_groups")
@@ -154,6 +173,65 @@ def load_catalog_snapshot(client: Any, request: CreateOrderRequest) -> CatalogSn
         for i in item_rows
     }
     return CatalogSnapshot(location=location, menu_items=menu_items)
+
+
+def quote_order(client: Any, user_id: str, request: CreateOrderRequest) -> QuoteResponse:
+    """Read-only price preview for the cart (Milestone 3). Charges and stores nothing.
+
+    Prices with the same rules and the same catalog reads as `place_order`, but reports
+    each unavailable/removed/invalid line instead of failing on the first one, and adds
+    whether the student's current balance covers the total. The browser sends no prices.
+    """
+    location_id = _canonical_uuid(request.location_id, field="location_id")
+    lenient = request.model_copy(
+        update={
+            "location_id": location_id,
+            "items": [
+                line.model_copy(
+                    update={
+                        "menu_item_id": str(uuid.UUID(line.menu_item_id)) if _is_uuid(line.menu_item_id) else line.menu_item_id,
+                        "selected_option_ids": [_canonical_option(o) for o in line.selected_option_ids],
+                    }
+                )
+                for line in request.items
+            ],
+        }
+    )
+    try:
+        catalog = load_catalog_snapshot(client, lenient)
+        quoted = quote_rules(lenient, catalog)
+        profile_rows = (
+            client.table("profiles").select("id, huskybucks_balance").eq("id", user_id).limit(1).execute().data or []
+        )
+    except APIError as exc:
+        logger.error("quote failed: %s", exc)
+        raise CheckoutUnavailable("Price check is temporarily unavailable.") from exc
+    if not profile_rows:
+        raise CheckoutError("NOT_FOUND", "No profile exists for this identity. Run the seed.")
+
+    balance = money(Decimal(str(profile_rows[0]["huskybucks_balance"])))
+    sufficient = balance >= quoted.total_amount
+    return QuoteResponse(
+        location_id=quoted.location_id,
+        location_name=quoted.location_name,
+        location_open=quoted.location_open,
+        lines=[
+            QuoteLineOut(
+                index=l.index,
+                menu_item_id=l.menu_item_id,
+                status=l.status,
+                message=l.message,
+                item_name=l.item_name,
+                unit_price=l.unit_price,
+                line_total=l.line_total,
+            )
+            for l in quoted.lines
+        ],
+        total_amount=quoted.total_amount,
+        huskybucks_balance=balance,
+        sufficient_funds=sufficient,
+        can_checkout=quoted.all_lines_ok and quoted.location_open and sufficient,
+    )
 
 
 def _db_error(exc: APIError) -> tuple[str | None, str, str | None]:

@@ -16,6 +16,7 @@ import {
   fromCents,
   MAX_QUANTITY_PER_LINE,
   priceOrder,
+  toCents,
 } from '../features/checkout/rules';
 import type {
   ApiErrorBody,
@@ -27,6 +28,7 @@ import type {
   MenuItem,
   CreateOrderRequest,
   Order,
+  QuoteResponse,
   DemoAuthSession,
   DemoPersona,
   ViewRole,
@@ -167,8 +169,17 @@ interface DemoContextType {
   removeFromCart: (index: number) => void;
   updateCartQty: (index: number, qty: number) => void;
   clearCart: () => void;
-  cartTotal: number; // display estimate; server recomputes
+  /** Server-priced total when a quote is available, otherwise a local estimate. */
+  cartTotal: number;
   cartLocationId: string | null;
+  /** Latest POST /api/orders/quote for the current cart; null in mock mode or while it loads. */
+  cartQuote: QuoteResponse | null;
+  cartQuoteLoading: boolean;
+  /** Cart line_id -> price the customer last saw, for lines the server re-priced. */
+  cartPriceNotices: Record<string, number>;
+  refreshCartQuote: () => void;
+  /** Remove every line the latest quote says is unavailable, removed or invalid. */
+  removeUnavailableLines: () => void;
 
   // Orders
   orders: Order[];
@@ -488,7 +499,89 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     idempotencyRef.current = null;
   }, []);
 
-  const cartTotal = fromCents(cartTotalCents(cart));
+  const estimatedCartTotal = fromCents(cartTotalCents(cart));
+
+  // ---- Server price check (Milestone 3) ------------------------------------------
+  // The cart is re-priced by POST /api/orders/quote whenever it changes, so the total on
+  // screen is the amount checkout will charge, and removed/unavailable lines are flagged
+  // before the student presses Place Order. Prices in the cart are display estimates only.
+  const [quoteNonce, setQuoteNonce] = useState(0);
+  const [quoteState, setQuoteState] = useState<{ signature: string; quote: QuoteResponse | null } | null>(null);
+  const [cartPriceNotices, setCartPriceNotices] = useState<Record<string, number>>({});
+
+  const cartSignature = (() => {
+    try {
+      return JSON.stringify(buildCreateOrderRequest(cart));
+    } catch {
+      return null;
+    }
+  })();
+  const quoteEnabled = Boolean(accessToken && studentId && cartSignature);
+
+  useEffect(() => {
+    if (!quoteEnabled || !cartSignature || !accessToken) return;
+    let ignore = false;
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/orders/quote`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+          body: cartSignature,
+        });
+        if (ignore) return;
+        if (!response.ok) {
+          // 503 = Supabase not configured (mock mode); anything else: keep the local estimate.
+          setQuoteState({ signature: cartSignature, quote: null });
+          return;
+        }
+        const quote = (await response.json()) as QuoteResponse;
+        setQuoteState({ signature: cartSignature, quote });
+        // Adopt the server's prices for display and remember what the customer saw before.
+        const changed: Record<string, number> = {};
+        for (const line of quote.lines) {
+          const item = cart[line.index];
+          if (line.status === 'OK' && item && line.unit_price != null && toCents(item.unit_price) !== toCents(line.unit_price)) {
+            changed[item.line_id] = item.unit_price;
+          }
+        }
+        if (Object.keys(changed).length > 0) {
+          setCartPriceNotices((prev) => ({ ...prev, ...changed }));
+          setCart((prev) =>
+            prev.map((item, i) => {
+              const line = quote.lines[i];
+              return line && line.status === 'OK' && line.unit_price != null && item.line_id in changed
+                ? { ...item, unit_price: line.unit_price }
+                : item;
+            })
+          );
+        }
+      } catch {
+        if (!ignore) setQuoteState({ signature: cartSignature, quote: null });
+      }
+    }, 250);
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+    // `cart` is intentionally represented by its request signature: a price-only change
+    // (adopting the server's price) must not trigger another quote.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteEnabled, cartSignature, accessToken, quoteNonce]);
+
+  useEffect(() => {
+    if (cart.length === 0) setCartPriceNotices({});
+  }, [cart.length]);
+
+  const cartQuote = quoteEnabled && quoteState?.signature === cartSignature ? quoteState.quote : null;
+  const cartQuoteLoading = quoteEnabled && quoteState?.signature !== cartSignature;
+  const cartTotal = cartQuote ? cartQuote.total_amount : estimatedCartTotal;
+  const refreshCartQuote = useCallback(() => setQuoteNonce((n) => n + 1), []);
+
+  const removeUnavailableLines = useCallback(() => {
+    if (!cartQuote) return;
+    const bad = new Set(cartQuote.lines.filter((l) => l.status !== 'OK').map((l) => l.index));
+    if (bad.size > 0) setCart((prev) => prev.filter((_, i) => !bad.has(i)));
+  }, [cartQuote]);
 
   /**
    * Mock stand-in for POST /api/orders, used only when the API reports that Supabase
@@ -567,10 +660,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     }
     if (!response.ok) {
       const error = await readCheckoutError(response);
-      if (error.code === 'ITEM_UNAVAILABLE' || error.code === 'NOT_FOUND') {
-        // Menu changed under the cart: refresh so the UI shows current availability.
+      if (error.code === 'ITEM_UNAVAILABLE' || error.code === 'NOT_FOUND' || error.code === 'VALIDATION_ERROR') {
+        // Menu changed under the cart: refresh the menu and re-price the cart so the
+        // drawer flags exactly which lines are no longer orderable.
         void fetchMenuForLocation(request.location_id);
+        setQuoteNonce((n) => n + 1);
       }
+      if (error.code === 'INSUFFICIENT_BALANCE') void refreshBalance();
       throw error;
     }
 
@@ -660,6 +756,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         clearCart,
         cartTotal,
         cartLocationId,
+        cartQuote,
+        cartQuoteLoading,
+        cartPriceNotices,
+        refreshCartQuote,
+        removeUnavailableLines,
         orders,
         placeOrder,
         advanceOrderStatus,

@@ -154,3 +154,51 @@ Frontend: the cart sends only ids, quantities, option ids and notes. The key is 
 Known limits: reusing a key with a different cart returns the original order (the UI never does this); the operator demo role has no per-location scope; cancellation/refund is still out of scope.
 
 - **Out of scope:** Flex Pass and Points redemption, tax, and cancellation refunds through the API (the mock refunds HuskyBucks only).
+
+## 7. Integration and edge cases (Milestone 3)
+
+### `POST /api/orders/quote` (read-only price check)
+
+Same body and `require_student` identity as `POST /api/orders`, but no `Idempotency-Key`. It uses the same catalog reads and the same per-line rules as checkout (`checkout_rules.quote_order` shares `resolve_selections`, `unit_price`, `normalize_notes` with `price_order`), so a quote and the charge cannot disagree. It charges, stores and locks nothing. Unlike checkout it does not stop at the first bad line.
+
+```json
+{
+  "location_id": "10000000-0000-4000-8000-000000000001",
+  "location_name": "The Beanery",
+  "location_open": true,
+  "lines": [
+    { "index": 0, "menu_item_id": "...", "status": "OK", "message": null, "item_name": "Iced Vanilla Latte", "unit_price": 5.5, "line_total": 11.0 },
+    { "index": 1, "menu_item_id": "...", "status": "UNAVAILABLE", "message": "Blueberry Muffin is currently unavailable.", "item_name": "Blueberry Muffin", "unit_price": null, "line_total": null }
+  ],
+  "total_amount": 11.0,
+  "huskybucks_balance": 50.0,
+  "sufficient_funds": true,
+  "can_checkout": false
+}
+```
+
+- `lines[i]` is cart line `i`. `status` is `OK`, `UNAVAILABLE` (item, option or closed-venue availability), `NOT_FOUND` (item removed, or a stale non-UUID mock id) or `INVALID` (selection rules or notes no longer satisfied, or item not sold at this location).
+- `total_amount` sums the `OK` lines only. When every line is `OK`, it equals the `total_amount` checkout will charge.
+- `can_checkout` is true only when every line is `OK`, the location is open and the balance covers the total (an exact balance is enough).
+- Order-level errors keep the standard error body: `PAYMENT_METHOD_UNAVAILABLE` (422), unknown location or missing profile (`NOT_FOUND`, 404), `401`/`403` for session problems, `503` when Supabase is not configured (the frontend then keeps its local estimate and mock checkout).
+
+### Cart behaviour
+
+- The cart re-prices through the quote whenever its contents change (debounced, keyed by the request body so a price-only update never re-triggers it). The drawer total, the affordability check and the Place Order button come from the quote when it is available.
+- A server price different from the cart's is adopted and shown on the line ("Price updated: now $X each (was $Y)").
+- Lines that are no longer orderable are highlighted with the server's message, the order button is disabled, and "Remove unavailable items" clears them in one click.
+- If checkout still returns `ITEM_UNAVAILABLE`, `NOT_FOUND` or `VALIDATION_ERROR` (the menu changed between quote and submit), the menu is refreshed and the cart is re-quoted, so the drawer shows which lines changed. `INSUFFICIENT_BALANCE` refreshes the balance.
+
+### Receipts and balance guarantees
+
+- `order_items.item_name`, `unit_price`, `quantity`, `notes` and `selected_options` are copied from database rows inside `place_order`; nothing references the live catalog afterwards. `menu_item_id` is `on delete set null`, so deleting a menu item keeps the receipt line. Verified on a real Postgres by `backend/tests/verify_checkout_sql.py`: after renaming and re-pricing an item and option, and then deleting the item, `order_snapshot()` returns the same lines and total.
+- The balance cannot go negative: the debit is `update … where huskybucks_balance >= total`, the `>= 0` check is the backstop, and the verify script's overdraw race (four parallel orders on a one-order balance) ends with one success and a `0.00` balance.
+
+### Cancellation and refunds
+
+Out of scope for the persisted demo. The master plan allows omitting it, and there is no cancel endpoint, no `CANCELLED` transition in the staff status flow and no refund path in `place_order`. `CANCELLED` stays in the status enum for compatibility. The tracking page shows cancel only for mock-mode orders (those never touch the database).
+
+### Not verified by me
+
+The deployed Render/Supabase app (Jacob owns it) and the browser UI at mobile sizes were not exercised from my environment; see the Milestone 3 handoff in `todo_vin_gluck.md` for the walkthrough checklist.
+

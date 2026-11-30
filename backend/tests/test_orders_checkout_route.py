@@ -62,6 +62,7 @@ class FakeSupabase:
             "modifier_groups": [
                 {"id": G_SIZE, "menu_item_id": LATTE, "name": "Size", "is_required": True, "min_select": 1, "max_select": 1, "sort_order": 0},
             ],
+            "profiles": [{"id": "00000000-0000-4000-8000-000000000001", "huskybucks_balance": "50.00"}],
             "modifier_options": [
                 {"id": O_MED, "group_id": G_SIZE, "name": "Medium (16oz)", "price_delta": "0.00", "is_available": True, "sort_order": 0},
                 {"id": O_LG, "group_id": G_SIZE, "name": "Large (20oz)", "price_delta": "0.75", "is_available": True, "sort_order": 1},
@@ -279,3 +280,107 @@ def test_checkout_service_exports_no_user_override():
     import inspect
 
     assert "user_id" in inspect.signature(checkout_service.place_order).parameters
+
+
+# --------------------------------------------------------------------------- #
+# Milestone 3: POST /api/orders/quote (read-only price check used by the cart)
+# --------------------------------------------------------------------------- #
+
+
+def quote(http, payload=None, *, headers=None):
+    return http.post("/api/orders/quote", json=payload or body(), headers=headers or session(http))
+
+
+def test_quote_requires_student_and_has_no_side_effects(http, fake):
+    assert http.post("/api/orders/quote", json=body()).status_code == 401
+    assert quote(http, headers=session(http, "operator")).status_code == 403
+    assert quote(http).status_code == 200
+    assert fake.rpc_calls == []  # never touches place_order
+
+
+def test_quote_unconfigured_supabase_returns_503_for_mock_fallback(http):
+    assert quote(http).status_code == 503
+
+
+def test_quote_total_matches_checkout_total_for_combinations(http, fake):
+    """The cart's server-priced preview and the charged total must always agree."""
+    payload = body(
+        items=[
+            {"menu_item_id": LATTE, "quantity": 2, "selected_option_ids": [O_LG], "notes": "extra ice"},
+            {"menu_item_id": LATTE, "quantity": 1, "selected_option_ids": [O_MED], "notes": None},
+            {"menu_item_id": MUFFIN, "quantity": 3, "selected_option_ids": [], "notes": "warm"},
+        ]
+    )
+    preview = quote(http, payload).json()
+    assert [l["status"] for l in preview["lines"]] == ["OK", "OK", "OK"]
+    assert [l["unit_price"] for l in preview["lines"]] == [5.5, 4.75, 2.95]
+    assert [l["line_total"] for l in preview["lines"]] == [11.0, 4.75, 8.85]
+    assert preview["total_amount"] == 24.6
+    assert preview["huskybucks_balance"] == 50.0
+    assert preview["sufficient_funds"] and preview["can_checkout"]
+
+    receipt = post(http, payload).json()
+    assert receipt["total_amount"] == preview["total_amount"]
+    assert [i["unit_price"] for i in receipt["items"]] == [l["unit_price"] for l in preview["lines"]]
+
+
+def test_quote_reports_each_bad_line_instead_of_stopping_at_the_first(http, fake):
+    fake.tables["menu_items"][1]["is_available"] = False  # muffin sold out
+    gone = "20000000-0000-4000-8000-0000000009ff"
+    payload = body(
+        items=[
+            {"menu_item_id": MUFFIN, "quantity": 1, "selected_option_ids": []},
+            {"menu_item_id": gone, "quantity": 1, "selected_option_ids": []},
+            {"menu_item_id": LATTE, "quantity": 1, "selected_option_ids": []},  # required size missing
+            {"menu_item_id": "beanery-latte", "quantity": 1, "selected_option_ids": []},  # stale mock id
+            {"menu_item_id": LATTE, "quantity": 1, "selected_option_ids": [O_LG]},
+        ]
+    )
+    response = quote(http, payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert [l["status"] for l in data["lines"]] == ["UNAVAILABLE", "NOT_FOUND", "INVALID", "NOT_FOUND", "OK"]
+    assert [l["index"] for l in data["lines"]] == [0, 1, 2, 3, 4]
+    assert data["lines"][0]["unit_price"] is None and "unavailable" in data["lines"][0]["message"]
+    assert data["total_amount"] == 5.5  # only the OK line counts
+    assert data["can_checkout"] is False
+    assert fake.rpc_calls == []
+
+
+def test_quote_flags_unavailable_modifier_option_and_closed_location(http, fake):
+    fake.tables["modifier_options"][1]["is_available"] = False
+    data = quote(http).json()
+    assert data["lines"][0]["status"] == "UNAVAILABLE"
+    assert "Large" in data["lines"][0]["message"]
+    assert data["can_checkout"] is False
+    fake.tables["modifier_options"][1]["is_available"] = True
+    fake.tables["locations"][0]["is_open"] = False
+    data = quote(http).json()
+    assert data["location_open"] is False and data["can_checkout"] is False
+
+
+def test_quote_reflects_price_changes_and_insufficient_funds(http, fake):
+    fake.tables["modifier_options"][1]["price_delta"] = "1.25"  # Large now +1.25
+    data = quote(http).json()
+    assert data["lines"][0]["unit_price"] == 6.0 and data["total_amount"] == 12.0
+    fake.tables["profiles"][0]["huskybucks_balance"] = "11.99"
+    data = quote(http).json()
+    assert data["sufficient_funds"] is False and data["can_checkout"] is False
+    fake.tables["profiles"][0]["huskybucks_balance"] = "12.00"
+    assert quote(http).json()["can_checkout"] is True  # exact balance is enough
+
+
+def test_quote_rejects_non_husky_payment_unknown_location_and_money_fields(http, fake):
+    response = quote(http, body(payment_method="POINTS"))
+    assert (response.status_code, response.json()["detail"]["code"]) == (422, "PAYMENT_METHOD_UNAVAILABLE")
+    assert quote(http, body(location_id="not-a-uuid")).status_code == 404
+    assert quote(http, body(location_id="10000000-0000-4000-8000-0000000009ff")).status_code == 404
+    line = {"menu_item_id": LATTE, "quantity": 1, "selected_option_ids": [O_MED], "unit_price": 0.01}
+    assert quote(http, body(items=[line])).status_code == 422
+    assert quote(http, body(user_id="someone-else")).status_code == 422
+
+
+def test_quote_missing_profile_is_not_found(http, fake):
+    fake.tables["profiles"] = []
+    response = quote(http)
+    assert (response.status_code, response.json()["detail"]["code"]) == (404, "NOT_FOUND")

@@ -42,6 +42,8 @@ Requirements: Node.js/npm and Python 3.11 or newer.
 
 Backend tests: `pip install -r backend\requirements-dev.txt`, then `pytest backend\tests`.
 
+The cart is priced by `POST /api/orders/quote` before checkout (read-only, student session); see [`context/checkout_contract.md`](context/checkout_contract.md) section 7. Cancellation/refund is not part of the demo.
+
 ## Database Setup & Safe Reset Runbook (Supabase)
 
 To configure a clean Supabase database or reset sample demo data:

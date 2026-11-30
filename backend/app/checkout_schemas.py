@@ -102,6 +102,34 @@ class CreateOrderResponse(BaseModel):
     balance: BalanceSummary
 
 
+QuoteLineStatus = Literal["OK", "UNAVAILABLE", "NOT_FOUND", "INVALID"]
+
+
+class QuoteLineOut(BaseModel):
+    """One cart line as the server would price it right now (index = position in the request)."""
+
+    index: int
+    menu_item_id: str
+    status: QuoteLineStatus
+    message: str | None = None
+    item_name: str | None = None
+    unit_price: Money | None = None  # null unless status == OK
+    line_total: Money | None = None
+
+
+class QuoteResponse(BaseModel):
+    """`POST /api/orders/quote` — read-only price check; nothing is charged or stored."""
+
+    location_id: str
+    location_name: str
+    location_open: bool
+    lines: list[QuoteLineOut]
+    total_amount: Money  # OK lines only; equals the checkout total when can_checkout is true
+    huskybucks_balance: Money
+    sufficient_funds: bool
+    can_checkout: bool  # every line OK, location open, and funds sufficient
+
+
 class ApiErrorDetail(BaseModel):
     code: CheckoutErrorCode
     message: str

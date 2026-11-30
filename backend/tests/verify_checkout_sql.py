@@ -90,3 +90,17 @@ single2=dict(line, quantity=1)
 [t.start() for t in ts]; [t.join() for t in ts]
 print("race oks", sum(1 for x in res if x[0]=="ok"), [x[2] for x in res if x[0]!="ok"])
 cur.execute("select huskybucks_balance from profiles where id=%s",(STU,)); print("final balance",cur.fetchone()[0]); c.commit()
+
+# --- Milestone 3: receipts are snapshots; catalog edits and deletes never rewrite them ---
+cur.execute("select update_balance_ok from (select (min(huskybucks_balance) >= 0) as update_balance_ok from profiles) s"); print("all balances nonnegative", cur.fetchone()[0]); c.commit()
+order_id = r[1]["order_id"]
+cur.execute("select public.order_snapshot(%s)", (order_id,)); before = cur.fetchone()[0]; c.commit()
+cur.execute("update menu_items set name = name || ' (renamed)', base_price = base_price + 10 where id=%s", (mid,))
+cur.execute("update modifier_options set name = name || ' (renamed)', price_delta = price_delta + 5 where id=%s", (opt,)); c.commit()
+cur.execute("select public.order_snapshot(%s)", (order_id,)); after_edit = cur.fetchone()[0]; c.commit()
+print("snapshot unchanged after menu/option rename + reprice:", before == after_edit)
+cur.execute("delete from menu_items where id=%s", (mid,)); c.commit()
+cur.execute("select public.order_snapshot(%s)", (order_id,)); after_delete = cur.fetchone()[0]; c.commit()
+line0, line_before = after_delete["items"][0], before["items"][0]
+print("line survives item deletion:", line0["menu_item_id"] is None and all(line0[k] == line_before[k] for k in ("item_name", "unit_price", "line_total", "selected_options", "quantity")))
+print("order total unchanged:", after_delete["total_amount"] == before["total_amount"])

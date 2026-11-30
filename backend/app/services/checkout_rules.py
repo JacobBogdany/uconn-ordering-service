@@ -296,6 +296,102 @@ def price_order(request: CreateOrderRequest, catalog: CatalogSnapshot) -> Priced
     )
 
 
+# --------------------------------------------------------------------------- #
+# Quote (read-only pricing preview used by the cart; Milestone 3)
+# --------------------------------------------------------------------------- #
+
+QUOTE_STATUS_BY_CODE = {
+    "ITEM_UNAVAILABLE": "UNAVAILABLE",
+    "NOT_FOUND": "NOT_FOUND",
+    "VALIDATION_ERROR": "INVALID",
+}
+
+
+@dataclass(frozen=True)
+class QuotedLine:
+    index: int
+    menu_item_id: str
+    status: str  # OK | UNAVAILABLE | NOT_FOUND | INVALID
+    message: str | None = None
+    item_name: str | None = None
+    quantity: int | None = None
+    unit_price: Decimal | None = None
+    line_total: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class QuotedOrder:
+    location_id: str
+    location_name: str
+    location_open: bool
+    lines: tuple[QuotedLine, ...]
+    total_amount: Decimal  # sum of the OK lines only
+
+    @property
+    def all_lines_ok(self) -> bool:
+        return all(line.status == "OK" for line in self.lines)
+
+
+def quote_order(request: CreateOrderRequest, catalog: CatalogSnapshot) -> QuotedOrder:
+    """Price every line against current catalog rows without stopping at the first problem.
+
+    Uses exactly the same per-line rules as `price_order` (so a quote and a checkout
+    can never disagree about a price), but reports each bad line instead of raising,
+    so the cart can say which lines are unavailable or no longer valid. Only an
+    unusable payment method or unknown location is an order-level error.
+    """
+    assert_payment_method(request.payment_method)
+    location = catalog.location
+    if location is None or location.id != request.location_id:
+        raise CheckoutError("NOT_FOUND", "Pickup location not found.", field="location_id")
+
+    lines: list[QuotedLine] = []
+    for index, line in enumerate(request.items):
+        item = catalog.menu_items.get(line.menu_item_id)
+        try:
+            if item is None:
+                raise CheckoutError("NOT_FOUND", "This item is no longer on the menu.")
+            if item.location_id != location.id:
+                raise CheckoutError("VALIDATION_ERROR", f"{item.name} is not sold at {location.name}.")
+            if not item.is_available:
+                raise CheckoutError("ITEM_UNAVAILABLE", f"{item.name} is currently unavailable.")
+            selections = resolve_selections(item, list(line.selected_option_ids), line=index)
+            price = unit_price(item, selections)
+            normalize_notes(line.notes)
+        except CheckoutError as error:
+            lines.append(
+                QuotedLine(
+                    index=index,
+                    menu_item_id=line.menu_item_id,
+                    status=QUOTE_STATUS_BY_CODE.get(error.code, "INVALID"),
+                    message=error.message,
+                    item_name=item.name if item else None,
+                    quantity=line.quantity,
+                )
+            )
+            continue
+        lines.append(
+            QuotedLine(
+                index=index,
+                menu_item_id=item.id,
+                status="OK",
+                item_name=item.name,
+                quantity=line.quantity,
+                unit_price=price,
+                line_total=money(price * line.quantity),
+            )
+        )
+
+    total = money(sum((l.line_total for l in lines if l.line_total is not None), Decimal("0")))
+    return QuotedOrder(
+        location_id=location.id,
+        location_name=location.name,
+        location_open=location.is_open,
+        lines=tuple(lines),
+        total_amount=total,
+    )
+
+
 def assert_sufficient_balance(huskybucks_balance: Decimal, total_amount: Decimal) -> Decimal:
     """Return the balance after the debit, or raise INSUFFICIENT_BALANCE.
 
