@@ -29,7 +29,9 @@ export default function OrderTrackingPage() {
   const { getOrderById, cancelOrder, demoAuth } = useDemo();
   const navigate = useNavigate();
   const [apiOrder, setApiOrder] = useState<Order | undefined>(undefined);
-  const [isMockOrder, setIsMockOrder] = useState(Boolean(getOrderById(orderId ?? '')));
+  // Treat a cached receipt as persisted until the API proves Supabase is unavailable.
+  // Order history now caches server receipts too, so cache presence alone is not mock mode.
+  const [isMockOrder, setIsMockOrder] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);

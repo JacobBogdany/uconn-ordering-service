@@ -41,7 +41,7 @@ The repository already contains a substantial React/Vite UI and mock flow, despi
 
 ### Cut or defer
 
-Defer real UConn authentication, real payment rails, nutrition/macros, audio alerts, reordering, advanced wait prediction, SSE/WebSockets, and a full order-history product unless the required flow is complete early. The demo role-choice login is still required; it is a controlled presentation shortcut, not production authentication. Do not claim the demo is production-ready for real student financial balances.
+Defer real UConn authentication, real payment rails, nutrition/macros, audio alerts, reordering, advanced wait prediction, SSE/WebSockets, and search/export features. A basic per-student order history is included in the current feature branch and reuses the existing `orders` table; it needs no new Supabase schema. The demo role-choice login is still required; it is a controlled presentation shortcut, not production authentication. Do not claim the demo is production-ready for real student financial balances.
 
 ### Contract clarifications
 

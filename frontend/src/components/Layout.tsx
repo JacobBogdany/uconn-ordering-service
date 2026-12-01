@@ -45,6 +45,13 @@ export default function Layout() {
                   <div className="text-sm font-semibold text-green-700">${session.huskybucks_balance.toFixed(2)} HuskyBucks</div>
                 </div>
 
+                <Link
+                  to="/orders/history"
+                  className="text-xs sm:text-sm font-semibold text-blue-700 hover:text-blue-900 hover:underline"
+                >
+                  Order history
+                </Link>
+
                 {/* Mobile compact balance */}
                 <div className="sm:hidden flex items-center bg-green-50 text-green-800 text-xs font-bold px-2 py-1 rounded-full border border-green-200" title="Your HuskyBucks Balance">
                   ${session.huskybucks_balance.toFixed(2)}

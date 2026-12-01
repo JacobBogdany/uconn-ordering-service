@@ -7,6 +7,7 @@ import DemoLoginPage from './pages/DemoLoginPage';
 import LocationsPage from './pages/LocationsPage';
 import MenuPage from './pages/MenuPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
+import OrderHistoryPage from './pages/OrderHistoryPage';
 import KDSPage from './pages/KDSPage';
 import InventoryPage from './pages/InventoryPage';
 
@@ -37,6 +38,7 @@ export default function App() {
             <Route index element={<RoleHome />} />
             <Route path="locations" element={<RequireRole role="student"><LocationsPage /></RequireRole>} />
             <Route path="locations/:locationId/menu" element={<RequireRole role="student"><MenuPage /></RequireRole>} />
+            <Route path="orders/history" element={<RequireRole role="student"><OrderHistoryPage /></RequireRole>} />
             <Route path="order/:orderId" element={<RequireRole role="student"><OrderTrackingPage /></RequireRole>} />
             <Route path="staff/kds" element={<RequireRole role="staff"><KDSPage /></RequireRole>} />
             <Route path="staff/inventory" element={<RequireRole role="staff"><InventoryPage /></RequireRole>} />

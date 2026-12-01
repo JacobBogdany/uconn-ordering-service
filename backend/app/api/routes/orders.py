@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 
 from app.database import get_supabase_client
-from app.security.authorization import require_demo_identity, require_operator
+from app.security.authorization import require_demo_identity, require_operator, require_student
 
 router = APIRouter(tags=["orders"])
 ACTIVE = ("RECEIVED", "PREPPING", "READY")
@@ -112,6 +112,38 @@ def get_queue(
         })
     return {"location_id": location_id, "received": groups["RECEIVED"],
             "prepping": groups["PREPPING"], "ready": groups["READY"]}
+
+
+@router.get("/orders/mine")
+def get_my_orders(identity: dict[str, Any] = Depends(require_student)):
+    """Return the signed-in student's own order history, newest first."""
+    client = _client()
+    rows = (client.table("orders").select("*")
+            .eq("user_id", identity["sub"])
+            .order("created_at", desc=True).execute().data or [])
+    if not rows:
+        return []
+
+    order_ids = [row["id"] for row in rows]
+    location_ids = list({row["location_id"] for row in rows})
+    locations = client.table("locations").select("id,name").in_("id", location_ids).execute().data or []
+    location_names = {str(row["id"]): row["name"] for row in locations}
+    items = (client.table("order_items").select("*")
+             .in_("order_id", order_ids).order("line_no").execute().data or [])
+    items_by_order: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        items_by_order.setdefault(str(item["order_id"]), []).append(item)
+
+    result = []
+    for row in rows:
+        location_name = location_names.get(str(row["location_id"]))
+        if not location_name:
+            raise HTTPException(404, "Order location not found.")
+        result.append({
+            **_format_order_detail(row, location_name, items_by_order.get(str(row["id"]), [])),
+            "customer_name": identity.get("display_name"),
+        })
+    return result
 
 
 @router.get("/orders/{order_id}")

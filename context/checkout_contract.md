@@ -17,7 +17,7 @@ Milestone 1 output: audit of the existing checkout UI, the selection/pricing rul
 | `DemoContext.placeOrder` | **Rewritten** to follow the contract | It builds a `CreateOrderRequest` (ids only, no prices), re-prices from the current catalog with the shared rules, accepts HuskyBucks only, checks funds, then debits. Fixed a StrictMode bug that could refund a cancelled order twice. |
 | `MOCK_USER` (`user-uconn-01`) | **Removed** | The user id and display name now come from the signed demo session. Mock balances are keyed by the session's `user_id`. |
 | Cart line merge | **Kept, made stable** | `line_id` = item + sorted option ids + normalized notes. |
-| UI types | **Reconciled** | `OrderItem` now matches `order_items`: `item_name`, `line_total`, and `selected_options` as snapshot objects instead of strings. `CartItem` carries `location_id` and snapshots. `UserSession` is replaced by `BalanceResponse`. The KDS and tracking pages only needed small display changes. localStorage keys moved to `_v2` so old-shaped orders don't crash. |
+| UI types | **Reconciled** | `OrderItem` now matches `order_items`: `item_name`, `line_total`, and `selected_options` as snapshot objects instead of strings. `CartItem` carries `location_id` and snapshots. `UserSession` is replaced by `BalanceResponse`. The KDS and tracking pages only needed small display changes. local order history is stored under a per-student `_v3` key; the former global key is ignored so stale orders cannot appear for another demo identity. |
 | Legacy `customization_groups` | **Isolated** behind `modifierGroupsForItem()` | This adapter turns the mock's name-based groups into schema-shaped `ModifierGroup`s with deterministic ids. Delete it when Jacob's menu API returns `modifier_groups` with UUIDs. |
 
 ## 2. Selection and pricing rules
@@ -78,6 +78,12 @@ Request (`extra` fields are forbidden, so a body containing `user_id`, `unit_pri
   ]
 }
 ```
+
+### `GET /api/orders/mine` (order history)
+
+Requires a student session. Returns that session's persisted orders newest first, including completed orders, with the same receipt fields as order detail. The server derives `user_id` from the signed bearer token; operators and other students cannot use this route to read the account's history. No new database migration is needed: it queries `orders.user_id` and the existing `orders_user_created_idx` index, then joins locations and receipt snapshots from `order_items`.
+
+When Supabase is unconfigured (503), the UI uses local demo history partitioned by the signed-in student's id. Local mock history is not shared between demo accounts.
 
 Response `201` (or `200` when the idempotency key already produced an order: the original receipt is returned and nothing is charged again):
 
