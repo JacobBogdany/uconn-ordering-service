@@ -34,8 +34,9 @@ import type {
   ViewRole,
 } from '../types';
 
-// v2 keys: order line/option shapes changed to the checkout contract.
-const ORDERS_KEY = 'huskybite_orders_v2';
+// v3 keys keep local/demo history separate for each signed-in student. The old
+// global v2 key could surface another account's stale order as the current order.
+const ORDERS_KEY = 'huskybite_orders_v3';
 const BALANCES_KEY = 'huskybite_balances_v2';
 const AVAIL_KEY = 'huskybite_availability';
 const AUTH_KEY = 'huskybite_demo_auth';
@@ -57,17 +58,22 @@ function loadDemoAuth(): DemoAuthSession | null {
   }
 }
 
-function loadOrders(): Order[] {
+function orderStorageKey(userId: string) {
+  return `${ORDERS_KEY}:${userId}`;
+}
+
+function loadOrders(userId?: string): Order[] {
+  if (!userId) return [];
   try {
-    const raw = localStorage.getItem(ORDERS_KEY);
+    const raw = localStorage.getItem(orderStorageKey(userId));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
 }
 
-function saveOrders(orders: Order[]) {
-  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+function saveOrders(userId: string, orders: Order[]) {
+  localStorage.setItem(orderStorageKey(userId), JSON.stringify(orders));
 }
 
 type MockBalances = Omit<BalanceResponse, 'user_id' | 'display_name'>;
@@ -184,6 +190,9 @@ interface DemoContextType {
 
   // Orders
   orders: Order[];
+  orderHistoryLoading: boolean;
+  orderHistoryError: string | null;
+  refreshOrderHistory: () => Promise<void>;
   /** HuskyBucks only. Rejects with CheckoutRuleError on any contract violation. */
   placeOrder: () => Promise<Order>;
   advanceOrderStatus: (orderId: string) => void;
@@ -197,7 +206,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [demoAuth, setDemoAuth] = useState<DemoAuthSession | null>(loadDemoAuth);
   const [viewRole, setViewRole] = useState<ViewRole>(() => loadDemoAuth()?.role ?? 'student');
   const [balancesByUser, setBalancesByUser] = useState<Record<string, MockBalances>>(loadBalances);
-  const [orders, setOrders] = useState<Order[]>(loadOrders);
+  const [orders, setOrders] = useState<Order[]>(() => loadOrders(loadDemoAuth()?.user_id));
+  const [orderHistoryLoading, setOrderHistoryLoading] = useState(false);
+  const [orderHistoryError, setOrderHistoryError] = useState<string | null>(null);
+  const ordersOwnerRef = useRef<string | null>(loadDemoAuth()?.user_id ?? null);
+  const orderHistoryRequestRef = useRef(0);
   const [cart, setCart] = useState<CartItem[]>([]);
   // Server balance for the signed-in student; null means the mock adapter is in use
   // (API without Supabase, or no seeded profile yet).
@@ -207,10 +220,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const idempotencyRef = useRef<{ signature: string; key: string } | null>(null);
   const [availabilityOverrides, setAvailabilityOverrides] = useState<Record<string, boolean>>(loadAvailability);
 
-  // Sync orders to localStorage and listen for changes from other tabs
+  // Persist mock-mode history per student; never reuse a global browser history.
   useEffect(() => {
-    saveOrders(orders);
-  }, [orders]);
+    if (demoAuth?.role === 'student' && ordersOwnerRef.current === demoAuth.user_id) {
+      saveOrders(demoAuth.user_id, orders);
+    }
+  }, [demoAuth, orders]);
 
   useEffect(() => {
     saveBalances(balancesByUser);
@@ -225,10 +240,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     saveAvailability(availabilityOverrides);
   }, [availabilityOverrides]);
 
-  // Cross-tab sync via storage event
+  // Cross-tab sync is scoped to the active student identity.
   useEffect(() => {
     const handler = (e: StorageEvent) => {
-      if (e.key === ORDERS_KEY && e.newValue) {
+      if (e.key === (demoAuth?.role === 'student' ? orderStorageKey(demoAuth.user_id) : null) && e.newValue) {
         setOrders(JSON.parse(e.newValue));
       }
       if (e.key === BALANCES_KEY && e.newValue) {
@@ -240,7 +255,44 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('storage', handler);
     return () => window.removeEventListener('storage', handler);
-  }, []);
+  }, [demoAuth]);
+
+  const refreshOrderHistory = useCallback(async () => {
+    if (!demoAuth || demoAuth.role !== 'student') return;
+    const requestId = ++orderHistoryRequestRef.current;
+    setOrderHistoryLoading(true);
+    setOrderHistoryError(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/orders/mine`, {
+        headers: { Authorization: `Bearer ${demoAuth.access_token}` },
+      });
+      if (requestId !== orderHistoryRequestRef.current) return;
+      if (response.status === 503) return; // Keep this student's local mock history.
+      if (!response.ok) throw new Error(`Order history could not be loaded (${response.status}).`);
+      const data = await response.json() as Order[];
+      if (!Array.isArray(data)) throw new Error('The server returned an invalid order history.');
+      setOrders(data);
+    } catch (cause) {
+      if (requestId === orderHistoryRequestRef.current) {
+        setOrderHistoryError(cause instanceof Error ? cause.message : 'Order history could not be loaded.');
+      }
+    } finally {
+      if (requestId === orderHistoryRequestRef.current) setOrderHistoryLoading(false);
+    }
+  }, [demoAuth]);
+
+  useEffect(() => {
+    if (!demoAuth || demoAuth.role !== 'student') {
+      orderHistoryRequestRef.current += 1;
+      ordersOwnerRef.current = null;
+      setOrders([]);
+      setOrderHistoryError(null);
+      return;
+    }
+    ordersOwnerRef.current = demoAuth.user_id;
+    setOrders(loadOrders(demoAuth.user_id));
+    void refreshOrderHistory();
+  }, [demoAuth, refreshOrderHistory]);
 
   const [locations, setLocations] = useState<Location[]>(MOCK_LOCATIONS);
   const [locationsLoading, setLocationsLoading] = useState<boolean>(false);
@@ -744,10 +796,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setOrders([]);
     setCart([]);
     setAvailabilityOverrides({});
-    localStorage.removeItem(ORDERS_KEY);
+    if (demoAuth?.role === 'student') localStorage.removeItem(orderStorageKey(demoAuth.user_id));
     localStorage.removeItem(BALANCES_KEY);
     localStorage.removeItem(AVAIL_KEY);
-  }, []);
+  }, [demoAuth]);
 
   const getOrderById = useCallback(
     (orderId: string) => orders.find((o) => o.order_id === orderId),
@@ -788,6 +840,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         refreshCartQuote,
         removeUnavailableLines,
         orders,
+        orderHistoryLoading,
+        orderHistoryError,
+        refreshOrderHistory,
         placeOrder,
         advanceOrderStatus,
         cancelOrder,

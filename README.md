@@ -1,6 +1,6 @@
 # HuskyBite
 
-HuskyBite is a UConn campus dining demo for browsing cafe menus, placing a simulated order, and viewing the operator order queue. The FastAPI backend provides health, signed demo-session, catalog, balance, checkout (`POST /api/orders`), order-detail, queue, and status-transition endpoints. The frontend keeps a local mock adapter that is used only when the API reports Supabase is not configured.
+HuskyBite is a UConn campus dining demo for browsing cafe menus, placing a simulated order, viewing per-student order history, and managing the operator queue. The FastAPI backend provides health, signed demo-session, catalog, balance, checkout (`POST /api/orders`), student order history (`GET /api/orders/mine`), order detail, queue, and status-transition endpoints. The frontend keeps a local mock adapter for when Supabase is not configured.
 
 ## Existing frontend audit
 
