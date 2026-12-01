@@ -2,7 +2,7 @@
 -- Owner: Jacob Bogdany (Catalog and Slice 1)
 --
 -- Populates:
---   1. Demo auth.users and public.profiles (Student & Operator)
+--   1. Demo auth.users and public.profiles (two Students & one Operator)
 --   2. Three illustrative ordering venues plus public UConn retail directory entries
 --   3. Representative menu items (>= 4 per venue, 14 total) with dietary tags
 --   4. Relational modifier groups and modifier options (satisfying selection constraints)
@@ -18,6 +18,7 @@ begin;
 -- ============================================================================
 -- Uses the UUIDs defined in app.config:
 --   Demo Student:  00000000-0000-4000-8000-000000000001
+--   Demo Student 2: 00000000-0000-4000-8000-000000000003
 --   Demo Operator: 00000000-0000-4000-8000-000000000002
 
 -- Insert into auth.users if missing (needed for foreign key in public.profiles)
@@ -45,6 +46,19 @@ values
     now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"display_name":"Demo Student"}'::jsonb,
+    now(),
+    now()
+  ),
+  (
+    '00000000-0000-4000-8000-000000000003'::uuid,
+    '00000000-0000-0000-0000-000000000000'::uuid,
+    'authenticated',
+    'authenticated',
+    'demo.student2@uconn.edu',
+    '',
+    now(),
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"display_name":"Demo Student 2"}'::jsonb,
     now(),
     now()
   ),
@@ -86,6 +100,17 @@ values
     50.00,
     10,
     120,
+    now(),
+    now()
+  ),
+  (
+    '00000000-0000-4000-8000-000000000003'::uuid,
+    'Demo Student 2',
+    'demo.student2@uconn.edu',
+    'student',
+    30.00,
+    5,
+    80,
     now(),
     now()
   ),

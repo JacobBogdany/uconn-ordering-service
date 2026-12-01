@@ -7,7 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { MOCK_LOCATIONS, MOCK_MENU_ITEMS, MOCK_STARTING_BALANCES } from '../mockData';
+import { MOCK_LOCATIONS, MOCK_MENU_ITEMS, MOCK_STARTING_BALANCES, MOCK_STARTING_BALANCES_BY_USER_ID } from '../mockData';
 import {
   assertSufficientBalance,
   buildCreateOrderRequest,
@@ -28,9 +28,9 @@ import type {
   MenuItem,
   CreateOrderRequest,
   Order,
+  PresetDemoPersona,
   QuoteResponse,
   DemoAuthSession,
-  DemoPersona,
   ViewRole,
 } from '../types';
 
@@ -139,7 +139,8 @@ interface DemoContextType {
   // Role
   viewRole: ViewRole;
   demoAuth: DemoAuthSession | null;
-  loginAsPersona: (persona: DemoPersona) => Promise<void>;
+  loginAsPersona: (persona: PresetDemoPersona) => Promise<void>;
+  createTesterAccount: (displayName: string) => Promise<void>;
   logoutDemo: () => void;
 
   // Session: identity from the signed demo session; balances from the mock adapter
@@ -366,7 +367,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   );
 
   const studentId = demoAuth?.role === 'student' ? demoAuth.user_id : null;
-  const balances: MockBalances = (studentId && balancesByUser[studentId]) || MOCK_STARTING_BALANCES;
+  const defaultBalances = studentId ? MOCK_STARTING_BALANCES_BY_USER_ID[studentId] : undefined;
+  const balances: MockBalances = (studentId && balancesByUser[studentId]) || defaultBalances || MOCK_STARTING_BALANCES;
   const session: BalanceResponse = apiBalance && apiBalance.user_id === studentId
     ? apiBalance
     : {
@@ -419,7 +421,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (!studentId) return;
       setBalancesByUser((prev) => ({
         ...prev,
-        [studentId]: update(prev[studentId] ?? { ...MOCK_STARTING_BALANCES }),
+        [studentId]: update(prev[studentId] ?? { ...(MOCK_STARTING_BALANCES_BY_USER_ID[studentId] ?? MOCK_STARTING_BALANCES) }),
       }));
     },
     [studentId]
@@ -470,7 +472,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = useCallback(() => setCart([]), []);
 
-  const loginAsPersona = useCallback(async (persona: DemoPersona) => {
+  const loginAsPersona = useCallback(async (persona: PresetDemoPersona) => {
     const response = await fetch(`${API_BASE_URL}/api/demo/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -483,6 +485,28 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (body.detail) message = body.detail;
       } catch {
         // Keep the status-based message when the API returns no JSON body.
+      }
+      throw new Error(message);
+    }
+
+    const auth = await response.json() as DemoAuthSession;
+    setDemoAuth(auth);
+    setViewRole(auth.role);
+  }, []);
+
+  const createTesterAccount = useCallback(async (displayName: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/demo/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ display_name: displayName }),
+    });
+    if (!response.ok) {
+      let message = `Account creation failed (${response.status}).`;
+      try {
+        const body = await response.json() as { detail?: string };
+        if (body.detail) message = body.detail;
+      } catch {
+        // Keep the status-based message if the server has no JSON response.
       }
       throw new Error(message);
     }
@@ -736,6 +760,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         viewRole,
         demoAuth,
         loginAsPersona,
+        createTesterAccount,
         logoutDemo,
         session,
         refreshBalance,

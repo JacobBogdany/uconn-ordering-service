@@ -3,7 +3,7 @@
 Owner: Jacob Bogdany (Catalog and Slice 1).
 
 Populates:
-  - Demo auth users and public profiles (Demo Student & Demo Operator).
+  - Demo public profiles (two Students & one Operator; auth.users are created by the SQL seed).
   - 3 illustrative ordering locations and public retail directory listings.
   - 14 representative menu items across all 3 venues with dietary tags.
   - Relational modifier groups and modifier options adhering to check constraints.
@@ -27,6 +27,7 @@ logger = logging.getLogger("huskybite.seed")
 
 # Deterministic UUID constants
 DEMO_STUDENT_ID = "00000000-0000-4000-8000-000000000001"
+DEMO_SECOND_STUDENT_ID = "00000000-0000-4000-8000-000000000003"
 DEMO_OPERATOR_ID = "00000000-0000-4000-8000-000000000002"
 
 LOC_BEANERY_ID = "10000000-0000-4000-8000-000000000001"
@@ -420,6 +421,15 @@ def seed_database() -> dict[str, int]:
             "huskybucks_balance": 50.00,
             "flex_passes": 10,
             "dining_points": 120,
+        },
+        {
+            "id": DEMO_SECOND_STUDENT_ID,
+            "display_name": "Demo Student 2",
+            "email": "demo.student2@uconn.edu",
+            "role": "student",
+            "huskybucks_balance": 30.00,
+            "flex_passes": 5,
+            "dining_points": 80,
         },
         {
             "id": DEMO_OPERATOR_ID,

@@ -115,7 +115,7 @@ Pydantic shape errors keep FastAPI's default 422 list format.
 
 ## 4. Demo identity strategy
 
-- **Who is checking out** is decided only by the bearer token from `POST /api/demo/login`, which is server-signed and short-lived. `require_student` (in `security/authorization.py`) verifies the token, requires `role == "student"`, and returns the signed `sub` (the `DEMO_STUDENT_USER_ID` seeded `auth.users` UUID).
+- **Who is checking out** is decided only by a server-signed, short-lived bearer token from `POST /api/demo/login` or `POST /api/demo/register`. `require_student` (in `security/authorization.py`) verifies the token, requires `role == "student"`, and returns the signed `sub` (a seeded demo student UUID or a server-created tester UUID).
 - **Nothing the browser sends is trusted as identity or money.** Requests have no user-id field, and unknown fields are rejected. Query strings like `?user_id=` are ignored. Prices, totals, and balances are always recomputed or read on the server.
 - **Operators can't check out or read balances** (403). Staff routes use `require_operator`.
 - **Demo mode off** means every checkout route returns 401, because `require_demo_identity` rejects all sessions.

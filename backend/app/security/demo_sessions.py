@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
@@ -16,12 +17,26 @@ def _serializer() -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(secret_key=secret, salt=DEMO_SESSION_SALT)
 
 
-def issue_demo_session(persona: DemoPersona) -> tuple[str, str, AppRole, datetime]:
+def issue_demo_session(
+    persona: DemoPersona,
+    user_id: str | None = None,
+    display_name: str | None = None,
+) -> tuple[str, str, AppRole, datetime]:
     settings = get_settings()
-    if persona == "student":
+    token_type = "demo"
+    if persona == "tester":
+        if not user_id or not display_name:
+            raise RuntimeError("Tester sessions require a created student profile.")
+        role: AppRole = "student"
+        token_type = "tester_demo"
+    elif persona == "student":
         user_id = settings.demo_student_user_id
         role: AppRole = "student"
         display_name = "Demo Student"
+    elif persona == "student2":
+        user_id = settings.demo_second_student_user_id
+        role = "student"
+        display_name = "Demo Student 2"
     else:
         user_id = settings.demo_operator_user_id
         role = "staff"
@@ -35,7 +50,7 @@ def issue_demo_session(persona: DemoPersona) -> tuple[str, str, AppRole, datetim
             "role": role,
             "display_name": display_name,
             "exp": int(expires_at.timestamp()),
-            "token_type": "demo",
+            "token_type": token_type,
         }
     )
     return token, user_id, role, expires_at
@@ -53,12 +68,23 @@ def verify_demo_session(token: str) -> dict[str, Any] | None:
     except (BadSignature, SignatureExpired, RuntimeError):
         return None
 
-    if claims.get("token_type") != "demo" or claims.get("role") not in {"student", "staff"}:
+    if claims.get("role") not in {"student", "staff"}:
         return None
-    expected_role = "staff" if claims.get("sub") == settings.demo_operator_user_id else "student"
-    expected_persona = "operator" if expected_role == "staff" else "student"
-    if claims.get("sub") not in {settings.demo_student_user_id, settings.demo_operator_user_id}:
+    if claims.get("token_type") == "tester_demo":
+        try:
+            UUID(str(claims.get("sub")))
+        except (ValueError, TypeError, AttributeError):
+            return None
+        if claims.get("persona") == "tester" and claims.get("role") == "student" and claims.get("display_name"):
+            return claims
         return None
-    if claims.get("role") != expected_role or claims.get("persona") != expected_persona:
+    if claims.get("token_type") != "demo":
+        return None
+    allowed_sessions = {
+        (settings.demo_student_user_id, "student", "student"),
+        (settings.demo_second_student_user_id, "student2", "student"),
+        (settings.demo_operator_user_id, "operator", "staff"),
+    }
+    if (claims.get("sub"), claims.get("persona"), claims.get("role")) not in allowed_sessions:
         return None
     return claims

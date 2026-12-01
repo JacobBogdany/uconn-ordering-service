@@ -68,7 +68,8 @@ export interface Order {
 
 export type ViewRole = 'student' | 'staff';
 
-export type DemoPersona = 'student' | 'operator';
+export type PresetDemoPersona = 'student' | 'student2' | 'operator';
+export type DemoPersona = PresetDemoPersona | 'tester';
 
 export interface DemoAuthSession {
   access_token: string;

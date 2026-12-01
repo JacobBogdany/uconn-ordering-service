@@ -39,18 +39,18 @@ function Column({ title, color, orders, busyIds, onAdvance }: { title: string; c
 
 export default function KDSPage() {
   const { orders: mockOrders, advanceOrderStatus, locations, demoAuth } = useDemo();
-  const [locationFilter, setLocationFilter] = useState('all');
-  const [queue, setQueue] = useState<Order[]>(() =>
-    mockOrders.filter(
-      (order) =>
-        (locationFilter === 'all' || order.location_id === locationFilter) &&
-        ['RECEIVED', 'PREPPING', 'READY'].includes(order.status)
-    )
-  );
+  const [locationFilter, setLocationFilter] = useState('');
+  const [queue, setQueue] = useState<Order[]>([]);
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(() => new Date());
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const selectionIsValid = locations.some((location) => location.id === locationFilter && location.ordering_ready);
+    if (selectionIsValid) return;
+    setLocationFilter(locations.find((location) => location.ordering_ready)?.id ?? '');
+  }, [locations, locationFilter]);
 
   const mockOrdersRef = useRef(mockOrders);
   useEffect(() => {
@@ -63,7 +63,10 @@ export default function KDSPage() {
   const pendingMutationsRef = useRef<Map<string, OrderStatus>>(new Map());
 
   const loadQueue = useCallback(async (force = false) => {
-    if (!demoAuth) return;
+    if (!demoAuth || !locationFilter) {
+      setQueue([]);
+      return;
+    }
     if (!force && inFlightPollRef.current) return;
 
     const seq = ++pollSeqRef.current;
@@ -72,9 +75,7 @@ export default function KDSPage() {
     setIsRefreshing(true);
 
     try {
-      const url = locationFilter === 'all'
-        ? `${API_BASE_URL}/api/orders/queue`
-        : `${API_BASE_URL}/api/orders/queue?location_id=${encodeURIComponent(locationFilter)}`;
+      const url = `${API_BASE_URL}/api/orders/queue?location_id=${encodeURIComponent(locationFilter)}`;
       const response = await fetch(url, {
         headers: { Authorization: `Bearer ${demoAuth.access_token}` },
       });
@@ -85,7 +86,7 @@ export default function KDSPage() {
         if (epochAtStart !== mutationEpochRef.current) return;
         const local = mockOrdersRef.current.filter(
           (order) =>
-            (locationFilter === 'all' || order.location_id === locationFilter) &&
+            order.location_id === locationFilter &&
             ['RECEIVED', 'PREPPING', 'READY'].includes(order.status)
         );
         setQueue(applyPendingMutations(local, pendingMutationsRef.current));
@@ -210,20 +211,28 @@ export default function KDSPage() {
             <span className={`inline-block ${isRefreshing ? 'animate-spin' : ''}`}>🔄</span>
             <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
           </button>
+          <label className="sr-only" htmlFor="operator-location">Choose operating location</label>
           <select
+            id="operator-location"
             value={locationFilter}
             onChange={(event) => setLocationFilter(event.target.value)}
             className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium shadow-sm"
           >
-            <option value="all">All Locations</option>
-            {locations.map((location) => (
+            {!locationFilter && <option value="">Choose a location</option>}
+            {locations.filter((location) => location.ordering_ready).map((location) => (
               <option key={location.id} value={location.id}>{location.name}</option>
             ))}
           </select>
         </div>
       </div>
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {queue.length === 0 ? (
+      {!locationFilter ? (
+        <div className="py-24 text-center text-gray-400">
+          <div className="mb-4 text-6xl">📍</div>
+          <div className="text-lg font-semibold">No order-ready locations</div>
+          <div className="mt-1 text-sm">Choose a location after its menu is configured.</div>
+        </div>
+      ) : queue.length === 0 ? (
         <div className="py-24 text-center text-gray-400">
           <div className="mb-4 text-6xl">🍳</div>
           <div className="text-lg font-semibold">No active orders</div>
