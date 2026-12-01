@@ -85,7 +85,8 @@ Prefix all routes with `/api`. JSON uses snake_case and ISO 8601 UTC timestamps.
 
 | Method and route | Owner | Behavior |
 |---|---|---|
-| `POST /demo/login` | Vincent | Demo-only account choice (`student`, `student2`, or `operator`); when enabled, map the persona to its seeded Supabase identity and return the app session. Both student personas have the `student` role; reject when demo mode is disabled. |
+| `POST /demo/login` | Vincent | Demo-only preset account choice (`student`, `student2`, or `operator`); map to the seeded identity and return a short-lived app session. Both student personas have the `student` role. |
+| `POST /demo/register` | Vincent | Demo-only passwordless tester signup. Create a Supabase Auth user and student profile from a display name, then issue a short-lived signed student session. Never accepts a role or account ID from the browser. |
 | `GET /locations` | Jacob | List venues with operational status and derived active queue estimate if available. |
 | `GET /locations/:location_id/menu` | Jacob | List categorized items and modifier groups/options; optional comma-separated `dietary` filter. |
 | `PATCH /menu/:item_id/availability` | Jacob | Staff-only availability toggle. |

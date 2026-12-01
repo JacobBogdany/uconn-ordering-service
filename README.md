@@ -118,7 +118,7 @@ To reset orders and restore student balances to initial demo states without drop
   - `SUPABASE_SERVICE_ROLE_KEY`: `<your-supabase-service-role-key>`
   - `FRONTEND_ORIGINS`: `https://huskybite-frontend.onrender.com`
 
-The public demo sign-in offers three one-click accounts: **Demo Student**, **Demo Student 2**, and **Demo Operator**. The students have separate seeded profile IDs and balances; no passwords are required. Re-run `supabase/seed.sql` after deploying the account change so Student 2 has a profile for persisted balance and checkout routes.
+The public demo sign-in offers three one-click accounts: **Demo Student**, **Demo Student 2**, and **Demo Operator**, plus **Create a tester account** for new student profiles. Tester sign-up asks only for a display name; the server creates a passwordless demo identity with a synthetic, non-deliverable email and a starting balance. It requires Supabase connectivity and is intended only while `DEMO_MODE=true` for demos. Tester profiles persist in Supabase until an administrator removes them. Re-run `supabase/seed.sql` after deploying the account change so Student 2 has a profile for persisted balance and checkout routes. Operators choose one order-ready location in the KDS; the queue is filtered to that location.
 
 #### 2. Vite Frontend Static Site (`huskybite-frontend`)
 - **Type**: Static Site

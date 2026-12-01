@@ -4,14 +4,21 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
-DemoPersona = Literal["student", "student2", "operator"]
+DemoPersona = Literal["student", "student2", "tester", "operator"]
+PresetDemoPersona = Literal["student", "student2", "operator"]
 AppRole = Literal["student", "staff"]
 
 
 class DemoLoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    persona: DemoPersona
+    persona: PresetDemoPersona
+
+
+class DemoAccountCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=2, max_length=60)
 
 
 class DemoLoginResponse(BaseModel):

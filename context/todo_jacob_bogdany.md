@@ -57,6 +57,7 @@ Own location/menu catalog, dietary filters, availability management, representat
 - [x] Verify the deployed API connects to the intended Supabase project, the frontend reaches the API, and the complete demo works from the published URL. Record URLs and safe redeploy/seed steps in the README without committing credentials.
 - [ ] After Supabase connectivity is restored, run the updated seed and verify the API returns the 14 public retail directory listings. Confirm they appear as “Menu coming soon” until curated menu data exists; hours are informational and should not be treated as live status.
 - [ ] Apply the demo-account seed update and verify all three one-click sign-ins (Student, Student 2, Operator) on Render; confirm Student 2 has its own profile/balance.
+- [ ] After Supabase connectivity is restored and the tester signup code is deployed, create a tester account, place a demo order, select that order's location as Operator, and advance the order through the KDS.
 
 **Acceptance:** deployed catalog, filters, modifiers, and inventory state agree with checkout and remain correct after refresh; Jacob owns the deployed Supabase/Render configuration and records the operational handoff.
 

@@ -28,9 +28,9 @@ import type {
   MenuItem,
   CreateOrderRequest,
   Order,
+  PresetDemoPersona,
   QuoteResponse,
   DemoAuthSession,
-  DemoPersona,
   ViewRole,
 } from '../types';
 
@@ -139,7 +139,8 @@ interface DemoContextType {
   // Role
   viewRole: ViewRole;
   demoAuth: DemoAuthSession | null;
-  loginAsPersona: (persona: DemoPersona) => Promise<void>;
+  loginAsPersona: (persona: PresetDemoPersona) => Promise<void>;
+  createTesterAccount: (displayName: string) => Promise<void>;
   logoutDemo: () => void;
 
   // Session: identity from the signed demo session; balances from the mock adapter
@@ -471,7 +472,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = useCallback(() => setCart([]), []);
 
-  const loginAsPersona = useCallback(async (persona: DemoPersona) => {
+  const loginAsPersona = useCallback(async (persona: PresetDemoPersona) => {
     const response = await fetch(`${API_BASE_URL}/api/demo/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -484,6 +485,28 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (body.detail) message = body.detail;
       } catch {
         // Keep the status-based message when the API returns no JSON body.
+      }
+      throw new Error(message);
+    }
+
+    const auth = await response.json() as DemoAuthSession;
+    setDemoAuth(auth);
+    setViewRole(auth.role);
+  }, []);
+
+  const createTesterAccount = useCallback(async (displayName: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/demo/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ display_name: displayName }),
+    });
+    if (!response.ok) {
+      let message = `Account creation failed (${response.status}).`;
+      try {
+        const body = await response.json() as { detail?: string };
+        if (body.detail) message = body.detail;
+      } catch {
+        // Keep the status-based message if the server has no JSON response.
       }
       throw new Error(message);
     }
@@ -737,6 +760,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         viewRole,
         demoAuth,
         loginAsPersona,
+        createTesterAccount,
         logoutDemo,
         session,
         refreshBalance,
