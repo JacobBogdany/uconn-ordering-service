@@ -63,6 +63,10 @@ The route reads only the profile matching the session's `sub` and ignores any `?
 | 404 | No profile for the identity (run the seed) |
 | 503 | Supabase isn't configured (the frontend then uses mock balances) |
 
+### `POST /api/users/me/demo-deposit` (demo-only HuskyBucks top-up)
+
+Requires a student session. The request accepts only a fixed preset amount (`10`, `25`, or `50` dollars); identity comes from the signed session. It returns the updated `BalanceResponse`. This represents simulated demo funds, not a payment. With Supabase configured, the API calls the service-role-only `deposit_demo_huskybucks` function from `supabase/migrations/20261201140000_demo_deposits.sql`, which increments the balance atomically. Jacob must apply this migration before deployed top-ups can persist. An unconfigured backend may use the frontend's per-student mock balance; a missing migration returns an error instead of silently pretending a persistent top-up succeeded.
+
 ### `POST /api/orders` (implemented in Milestone 2; needs Supabase, the checkout migration, and the seed)
 
 Headers: `Authorization: Bearer <demo session>` and **`Idempotency-Key: <8–100 chars of A–Z a–z 0–9 - _>`** (required; the frontend sends a new UUID per checkout attempt and reuses it when the same cart is retried).
@@ -84,6 +88,10 @@ Request (`extra` fields are forbidden, so a body containing `user_id`, `unit_pri
 Requires a student session. Returns that session's persisted orders newest first, including completed orders, with the same receipt fields as order detail. The server derives `user_id` from the signed bearer token; operators and other students cannot use this route to read the account's history. No new database migration is needed: it queries `orders.user_id` and the existing `orders_user_created_idx` index, then joins locations and receipt snapshots from `order_items`.
 
 When Supabase is unconfigured (503), the UI uses local demo history partitioned by the signed-in student's id. Local mock history is not shared between demo accounts.
+
+### `GET /api/orders/history` (operator history)
+
+Requires an operator session. Returns all order statuses, newest first, with customer display names and receipt snapshots. Optional `date_from` and `date_to` filters are inclusive UConn local calendar dates (`America/New_York`); optional `location_id` narrows the result to one venue. `date_from` after `date_to` returns 422. Uses existing order/profile/location/item tables and requires no schema change.
 
 Response `201` (or `200` when the idempotency key already produced an order: the original receipt is returned and nothing is charged again):
 

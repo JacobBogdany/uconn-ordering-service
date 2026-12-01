@@ -1,6 +1,6 @@
 # HuskyBite
 
-HuskyBite is a UConn campus dining demo for browsing cafe menus, placing a simulated order, viewing per-student order history, and managing the operator queue. The FastAPI backend provides health, signed demo-session, catalog, balance, checkout (`POST /api/orders`), student order history (`GET /api/orders/mine`), order detail, queue, and status-transition endpoints. The frontend keeps a local mock adapter for when Supabase is not configured.
+HuskyBite is a UConn campus dining demo for browsing cafe menus, placing a simulated order, viewing student/operator order history, and managing the operator queue. The FastAPI backend provides health, signed demo-session, catalog, balance, demo-fund top-up, checkout (`POST /api/orders`), student order history (`GET /api/orders/mine`), operator order history (`GET /api/orders/history`), order detail, queue, and status-transition endpoints. The frontend keeps a local mock adapter for when Supabase is not configured.
 
 ## Existing frontend audit
 
@@ -72,6 +72,8 @@ In the **Supabase SQL Editor**, execute the migration and seed files in this exa
    - Populates the 3 campus venues (`The Beanery`, `Bookworms Cafe`, `Putnam Grab-and-Go`), 14 representative menu items, 12 modifier groups with 33 options, and the demo student and operator profiles.
 3. **Checkout Migration**: Run [`supabase/migrations/20261117120000_checkout.sql`](supabase/migrations/20261117120000_checkout.sql)
    - Installs the `place_order` stored procedure, `pickup_counters`, and idempotency constraints for atomic checkout.
+4. **Demo Top-Up Migration**: Run [`supabase/migrations/20261201140000_demo_deposits.sql`](supabase/migrations/20261201140000_demo_deposits.sql)
+   - Installs the service-role-only atomic balance increment for fixed $10, $25, and $50 demo top-ups. This is simulated money; no payment is collected.
 
 ### 2. Safe Demo Data Reset
 To reset orders and restore student balances to initial demo states without dropping catalog tables:
@@ -118,7 +120,7 @@ To reset orders and restore student balances to initial demo states without drop
   - `SUPABASE_SERVICE_ROLE_KEY`: `<your-supabase-service-role-key>`
   - `FRONTEND_ORIGINS`: `https://huskybite-frontend.onrender.com`
 
-The public demo sign-in offers three one-click accounts: **Demo Student**, **Demo Student 2**, and **Demo Operator**, plus **Create a tester account** for new student profiles. Tester sign-up asks only for a display name; the server creates a passwordless demo identity with a synthetic, non-deliverable email and a starting balance. It requires Supabase connectivity and is intended only while `DEMO_MODE=true` for demos. Tester profiles persist in Supabase until an administrator removes them. Re-run `supabase/seed.sql` after deploying the account change so Student 2 has a profile for persisted balance and checkout routes. Operators choose one order-ready location in the KDS; the queue is filtered to that location.
+The public demo sign-in offers three one-click accounts: **Demo Student**, **Demo Student 2**, and **Demo Operator**, plus **Create a tester account** for new student profiles. Tester sign-up asks only for a display name; the server creates a passwordless demo identity with a synthetic, non-deliverable email and a starting balance. It requires Supabase connectivity and is intended only while `DEMO_MODE=true` for demos. Tester profiles persist in Supabase until an administrator removes them. The Settings panel adds fixed demo funds without processing payments. Student history is scoped to the account; operators can filter order history by date and location. Re-run `supabase/seed.sql` after deploying the account change so Student 2 has a profile for persisted balance and checkout routes. The seed resets fixture balances and menu availability, so coordinate before rerunning on an active demo database. Operators choose one order-ready location in the KDS; the queue is filtered to that location.
 
 #### 2. Vite Frontend Static Site (`huskybite-frontend`)
 - **Type**: Static Site
