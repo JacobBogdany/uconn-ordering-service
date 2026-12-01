@@ -85,3 +85,16 @@ class UpdateAvailabilityResponse(BaseModel):
     name: str
     is_available: bool
     message: str
+
+
+class UpdateLocationStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_open: bool
+
+
+class UpdateLocationStatusResponse(BaseModel):
+    id: str
+    name: str
+    is_open: bool
+    message: str

@@ -5,6 +5,12 @@ export default function LocationsPage() {
   const { locations, locationsLoading, locationsError, refreshLocations } = useDemo();
   const navigate = useNavigate();
 
+  const sortedLocations = [...locations].sort((a, b) => {
+    const rank = (loc: typeof a) => (loc.is_open && loc.ordering_ready ? 0 : loc.ordering_ready ? 1 : 2);
+    const diff = rank(a) - rank(b);
+    return diff !== 0 ? diff : a.name.localeCompare(b.name);
+  });
+
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
@@ -47,7 +53,7 @@ export default function LocationsPage() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {locations.map((loc) => {
+          {sortedLocations.map((loc) => {
             const canOrder = loc.is_open && loc.ordering_ready;
             return <button
               key={loc.id}

@@ -161,6 +161,7 @@ interface DemoContextType {
   locationsLoading: boolean;
   locationsError: string | null;
   refreshLocations: () => Promise<void>;
+  toggleLocationOpen: (locationId: string) => Promise<void>;
 
   // Menu
   menuItems: MenuItem[];
@@ -344,6 +345,37 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       ignore = true;
     };
   }, []);
+
+  const toggleLocationOpen = useCallback(async (locationId: string) => {
+    const target = locations.find((l) => l.id === locationId);
+    if (!target) return;
+    const prevOpen = target.is_open;
+    const nextOpen = !prevOpen;
+
+    setLocationsError(null);
+    setLocations((prev) => prev.map((l) => (l.id === locationId ? { ...l, is_open: nextOpen } : l)));
+
+    if (demoAuth?.access_token && demoAuth?.role === 'staff') {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/locations/${encodeURIComponent(locationId)}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${demoAuth.access_token}`,
+          },
+          body: JSON.stringify({ is_open: nextOpen }),
+        });
+        if (!response.ok && response.status !== 503) {
+          setLocations((prev) => prev.map((l) => (l.id === locationId ? { ...l, is_open: prevOpen } : l)));
+          setLocationsError(`Failed to update location status (${response.status}).`);
+        }
+      } catch (err) {
+        setLocations((prev) => prev.map((l) => (l.id === locationId ? { ...l, is_open: prevOpen } : l)));
+        setLocationsError('Network error updating location status.');
+        console.warn('Network error updating location status on backend:', err);
+      }
+    }
+  }, [demoAuth, locations]);
 
   // Combine fetched API menu items with MOCK_MENU_ITEMS, applying availability overrides
   const baseItems = apiMenuItems.length > 0 ? apiMenuItems : MOCK_MENU_ITEMS;
@@ -854,6 +886,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         locationsLoading,
         locationsError,
         refreshLocations,
+        toggleLocationOpen,
         menuItems,
         catalogLoading,
         catalogError,
