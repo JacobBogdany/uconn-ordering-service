@@ -193,6 +193,7 @@ interface DemoContextType {
   orderHistoryLoading: boolean;
   orderHistoryError: string | null;
   refreshOrderHistory: () => Promise<void>;
+  depositDemoFunds: (amount: 10 | 25 | 50) => Promise<void>;
   /** HuskyBucks only. Rejects with CheckoutRuleError on any contract violation. */
   placeOrder: () => Promise<Order>;
   advanceOrderStatus: (orderId: string) => void;
@@ -479,6 +480,38 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     [studentId]
   );
 
+  const depositDemoFunds = useCallback(async (amount: 10 | 25 | 50) => {
+    if (!demoAuth || demoAuth.role !== 'student' || !studentId) {
+      throw new Error('Sign in as a student to add demo funds.');
+    }
+    const response = await fetch(`${API_BASE_URL}/api/users/me/demo-deposit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${demoAuth.access_token}` },
+      body: JSON.stringify({ amount }),
+    });
+    if (response.status === 503) {
+      // Only an unconfigured database uses local mock money. Configured-but-missing
+      // migrations return 500 and are shown to the user instead of faking persistence.
+      setApiBalance(null);
+      updateBalances((current) => ({
+        ...current,
+        huskybucks_balance: fromCents(Math.round(current.huskybucks_balance * 100) + amount * 100),
+      }));
+      return;
+    }
+    if (!response.ok) {
+      let message = `Demo top-up failed (${response.status}).`;
+      try {
+        const body = await response.json() as { detail?: string };
+        if (body.detail) message = body.detail;
+      } catch {
+        // Keep the status message if the API response is not JSON.
+      }
+      throw new Error(message);
+    }
+    setApiBalance(await response.json() as BalanceResponse);
+  }, [demoAuth, studentId, updateBalances]);
+
   const cartLocationId = cart[0]?.location_id ?? null;
 
   const addToCart = useCallback(
@@ -674,7 +707,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const priced = priceOrder(request, menuItems, MOCK_LOCATIONS);
     const remaining = assertSufficientBalance(balances.huskybucks_balance, priced.totalCents);
 
-    const existing = loadOrders();
+    const existing = loadOrders(studentId ?? undefined);
     const now = new Date();
     const order: Order = {
       order_id: `ord-${uuidv4().slice(0, 8)}`,
@@ -843,6 +876,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         orderHistoryLoading,
         orderHistoryError,
         refreshOrderHistory,
+        depositDemoFunds,
         placeOrder,
         advanceOrderStatus,
         cancelOrder,

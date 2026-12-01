@@ -10,6 +10,7 @@ import OrderTrackingPage from './pages/OrderTrackingPage';
 import OrderHistoryPage from './pages/OrderHistoryPage';
 import KDSPage from './pages/KDSPage';
 import InventoryPage from './pages/InventoryPage';
+import OperatorOrderHistoryPage from './pages/OperatorOrderHistoryPage';
 
 function RequireSession() {
   const { demoAuth } = useDemo();
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="order/:orderId" element={<RequireRole role="student"><OrderTrackingPage /></RequireRole>} />
             <Route path="staff/kds" element={<RequireRole role="staff"><KDSPage /></RequireRole>} />
             <Route path="staff/inventory" element={<RequireRole role="staff"><InventoryPage /></RequireRole>} />
+            <Route path="staff/history" element={<RequireRole role="staff"><OperatorOrderHistoryPage /></RequireRole>} />
           </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

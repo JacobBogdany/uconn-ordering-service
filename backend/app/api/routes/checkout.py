@@ -17,6 +17,7 @@ from app.checkout_schemas import (
     BalanceResponse,
     CreateOrderRequest,
     CreateOrderResponse,
+    DemoDepositRequest,
     QuoteResponse,
 )
 from app.database import get_supabase_client
@@ -64,6 +65,32 @@ def get_my_balance(identity: dict[str, Any] = Depends(require_student)) -> Balan
         flex_passes=int(row["flex_passes"]),
         dining_points=int(row["dining_points"]),
     )
+
+
+@router.post("/users/me/demo-deposit", response_model=BalanceResponse)
+def add_demo_funds(
+    payload: DemoDepositRequest,
+    identity: dict[str, Any] = Depends(require_student),
+) -> BalanceResponse:
+    """Add one fixed demo-fund amount to the signed-in student's account."""
+    client = get_supabase_client()
+    if client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase is not configured; the frontend uses its mock balance.",
+        )
+    try:
+        client.rpc(
+            "deposit_demo_huskybucks",
+            {"p_user_id": identity["sub"], "p_amount": payload.amount},
+        ).execute()
+    except Exception as exc:
+        # Keep an unapplied/missing migration distinguishable from mock mode.
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Demo top-up is unavailable. Apply the demo-deposit Supabase migration.",
+        ) from exc
+    return get_my_balance(identity)
 
 
 @router.post(

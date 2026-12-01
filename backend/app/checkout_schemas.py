@@ -41,6 +41,13 @@ class BalanceResponse(BaseModel):
     dining_points: int
 
 
+class DemoDepositRequest(BaseModel):
+    """Preset demo balance adjustment; not a real payment or deposit rail."""
+
+    model_config = ConfigDict(extra="forbid")
+    amount: Literal[10, 25, 50]
+
+
 class CreateOrderLine(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

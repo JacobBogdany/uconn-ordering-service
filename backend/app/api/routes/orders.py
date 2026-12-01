@@ -1,7 +1,8 @@
 """Order detail, operator queue, and lifecycle endpoints."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
@@ -13,6 +14,7 @@ router = APIRouter(tags=["orders"])
 ACTIVE = ("RECEIVED", "PREPPING", "READY")
 NEXT = {"RECEIVED": "PREPPING", "PREPPING": "READY", "READY": "COMPLETED"}
 TIME_COLUMN = {"PREPPING": "prepping_at", "READY": "ready_at", "COMPLETED": "completed_at"}
+UCONN_TIMEZONE = ZoneInfo("America/New_York")
 
 
 class OrderStatusUpdate(BaseModel):
@@ -142,6 +144,55 @@ def get_my_orders(identity: dict[str, Any] = Depends(require_student)):
         result.append({
             **_format_order_detail(row, location_name, items_by_order.get(str(row["id"]), [])),
             "customer_name": identity.get("display_name"),
+        })
+    return result
+
+
+@router.get("/orders/history")
+def get_operator_order_history(
+    date_from: date | None = Query(default=None),
+    date_to: date | None = Query(default=None),
+    location_id: str | None = Query(default=None, min_length=1),
+    identity: dict[str, Any] = Depends(require_operator),
+):
+    """Return completed and active order records for operator reporting."""
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(422, "date_from must be on or before date_to.")
+    client = _client()
+    query = client.table("orders").select("*")
+    if location_id:
+        query = query.eq("location_id", location_id)
+    if date_from:
+        start = datetime.combine(date_from, time.min, UCONN_TIMEZONE).astimezone(timezone.utc)
+        query = query.gte("created_at", start.isoformat())
+    if date_to:
+        end = datetime.combine(date_to + timedelta(days=1), time.min, UCONN_TIMEZONE).astimezone(timezone.utc)
+        query = query.lt("created_at", end.isoformat())
+    rows = query.order("created_at", desc=True).execute().data or []
+    if not rows:
+        return []
+
+    order_ids = [row["id"] for row in rows]
+    location_ids = list({row["location_id"] for row in rows})
+    profile_ids = list({row["user_id"] for row in rows})
+    locations = client.table("locations").select("id,name").in_("id", location_ids).execute().data or []
+    location_names = {str(row["id"]): row["name"] for row in locations}
+    profiles = client.table("profiles").select("id,display_name").in_("id", profile_ids).execute().data or []
+    customer_names = {str(row["id"]): row["display_name"] for row in profiles}
+    items = (client.table("order_items").select("*")
+             .in_("order_id", order_ids).order("line_no").execute().data or [])
+    items_by_order: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        items_by_order.setdefault(str(item["order_id"]), []).append(item)
+
+    result = []
+    for row in rows:
+        location_name = location_names.get(str(row["location_id"]))
+        if not location_name:
+            raise HTTPException(404, "Order location not found.")
+        result.append({
+            **_format_order_detail(row, location_name, items_by_order.get(str(row["id"]), [])),
+            "customer_name": customer_names.get(str(row["user_id"]), "Student"),
         })
     return result
 

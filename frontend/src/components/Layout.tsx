@@ -1,11 +1,13 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useDemo } from '../context/DemoContext';
 import CartDrawer from './CartDrawer';
+import StudentSettingsPanel from './StudentSettingsPanel';
 import { useState } from 'react';
 
 export default function Layout() {
   const { viewRole, demoAuth, logoutDemo, session, cart, orders } = useDemo();
   const [cartOpen, setCartOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const navigate = useNavigate();
 
   const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
@@ -40,22 +42,15 @@ export default function Layout() {
           <div className="flex items-center gap-2 sm:gap-3">
             {viewRole === 'student' && (
               <>
-                <div className="text-right hidden sm:block">
-                  <div className="text-xs text-gray-500">{session.display_name}</div>
-                  <div className="text-sm font-semibold text-green-700">${session.huskybucks_balance.toFixed(2)} HuskyBucks</div>
-                </div>
-
-                <Link
-                  to="/orders/history"
-                  className="text-xs sm:text-sm font-semibold text-blue-700 hover:text-blue-900 hover:underline"
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  aria-label={`Settings, HuskyBucks balance $${session.huskybucks_balance.toFixed(2)}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50"
                 >
-                  Order history
-                </Link>
-
-                {/* Mobile compact balance */}
-                <div className="sm:hidden flex items-center bg-green-50 text-green-800 text-xs font-bold px-2 py-1 rounded-full border border-green-200" title="Your HuskyBucks Balance">
-                  ${session.huskybucks_balance.toFixed(2)}
-                </div>
+                  <span aria-hidden="true">⚙️</span><span className="hidden sm:inline">Settings</span>
+                  <span className="text-green-700">${session.huskybucks_balance.toFixed(2)}</span>
+                </button>
 
                 {activeOrder && (
                   <button
@@ -95,6 +90,8 @@ export default function Layout() {
                 >
                   Inventory
                 </Link>
+                <span className="text-gray-300">|</span>
+                <Link to="/staff/history" className="text-sm font-medium text-blue-700 hover:underline">Order History</Link>
               </div>
             )}
           </div>
@@ -108,6 +105,7 @@ export default function Layout() {
 
       {/* Cart Drawer */}
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
+      {settingsOpen && <StudentSettingsPanel onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }
