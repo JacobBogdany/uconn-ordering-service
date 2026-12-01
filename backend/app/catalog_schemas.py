@@ -69,6 +69,7 @@ class LocationOut(BaseModel):
     building: str
     hours: str  # mapped from db hours_text
     is_open: bool = True
+    ordering_ready: bool = False
     active_orders_count: int = 0
     estimated_wait_minutes: int = 5
 

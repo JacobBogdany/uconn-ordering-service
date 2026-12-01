@@ -3,7 +3,7 @@
 --
 -- Populates:
 --   1. Demo auth.users and public.profiles (Student & Operator)
---   2. Three campus dining locations (The Beanery, Bookworms Cafe, Putnam Grab-and-Go)
+--   2. Three illustrative ordering venues plus public UConn retail directory entries
 --   3. Representative menu items (>= 4 per venue, 14 total) with dietary tags
 --   4. Relational modifier groups and modifier options (satisfying selection constraints)
 --
@@ -144,6 +144,27 @@ on conflict (slug) do update set
   hours_text = excluded.hours_text,
   is_open = excluded.is_open,
   updated_at = now();
+
+-- Public UConn retail listings captured from the Dining Retail Hours page.
+-- These entries are directory-only until real menus and prices are curated.
+-- Stable UUIDs use uuid5(URL namespace, 'huskybite-uconn-retail:' || slug).
+insert into public.locations (id, slug, name, building, hours_text, is_open)
+values
+  ('61bc431d-574e-5a4e-83c9-1ba9f264d366'::uuid, 'crossroads', 'CrossRoads Cafe', 'Wilbur Cross Building, main level', 'Monday-Friday: 7:30am-3pm; Saturday & Sunday: Closed', false),
+  ('1e630439-f1a3-5322-9daf-22e62a9844e0'::uuid, 'nanobyte', 'nanoByte Cafe', 'Science 1 Building, entrance level', 'Monday-Friday: 7:45am-2:45pm; Saturday & Sunday: Closed', false),
+  ('f240ac39-314f-51e0-a455-60af1d43a641'::uuid, 'market-cafe', 'Market Cafe', 'Student Union, lower level', 'Monday-Friday: 7:30am-4pm; Saturday: 9am-4pm; Sunday: 10am-4pm', false),
+  ('657c3b42-fc78-52f3-912d-78f387fb6a28'::uuid, 'union-central-exchange', 'Union Central Exchange C-Store', 'Student Union, second floor', 'Monday-Friday: 9am-9:30pm; Saturday & Sunday: Noon-9pm', false),
+  ('f707a3d3-da77-5186-a3ea-b9aa25f853c0'::uuid, 'earth-wok-and-fire', 'Earth, Wok & Fire', 'Student Union, lower level', 'Monday-Thursday: 11:30am-7pm; Friday: 11am-5pm; Saturday & Sunday: Closed', false),
+  ('eec62073-f311-5828-b712-469a59089c53'::uuid, 'sambazon-acai', 'SAMBAZON Açaí Bowls', 'Student Union, lower level', 'Monday-Thursday: 9am-7pm; Friday: 9am-6pm; Saturday: 9am-4pm; Sunday: 10am-4pm', false),
+  ('c9b44fb2-0bf3-508c-ad82-ba47124e8d30'::uuid, 'the-coop', 'The Coop', 'Student Union, mall level', 'Monday-Friday: 11:30am-7pm; Saturday & Sunday: Closed', false),
+  ('73755edf-f89b-5673-9941-b3e777ebe497'::uuid, 'union-street-market', 'Union Street Market', 'Student Union, lower level', 'Monday-Thursday: 10:30am-9pm; Friday: 10:30am-11pm; Saturday: 11am-10pm; Sunday: 11:30am-9pm', false),
+  ('ea5252f3-a53c-5aba-aa4e-8e89919c7f07'::uuid, 'dairy-bar', 'Dairy Bar', '17 Manter Road, Storrs', 'Check UConn Dairy Bar for current hours', false),
+  ('ad806271-3455-5456-826f-7443f1f5ea9b'::uuid, 'food-truck', 'Food Truck', 'Mobile; weekly location varies', 'Closed for the season in the source snapshot; schedule and menu change weekly', false),
+  ('f40f1138-69ad-5344-9127-f44bcb27c2f9'::uuid, 'mango', 'Mango', 'Rec Center, entrance level', 'Monday-Thursday: 8am-8pm; Friday: 8am-6pm; Saturday & Sunday: 11am-4pm (smoothies only on weekends)', false),
+  ('914ffe5d-724f-5c1c-909a-c0b304c1d77a'::uuid, 'morts-cafe', 'Mort''s Cafe', 'Student Center', 'Monday-Thursday: 7:30am-6pm; Friday: 7:30am-3pm; Saturday & Sunday: Closed', false),
+  ('1ee64252-4f37-5e01-b0bb-fc0c15362988'::uuid, 'brown-family-campus-center-cafe', 'Brown Family Campus Center Cafe', 'Thomas J. Meskill Law Library', 'Monday-Thursday: 8:30am-6:30pm; Friday-Sunday: Closed', false),
+  ('a1f6aa34-41db-50b2-9d4d-6e2c00191068'::uuid, 'hartford-times-cafe', 'Hartford Times Cafe', 'Hartford Times Building', 'Monday-Thursday: 7:30am-7pm; Friday: 7:30am-5pm; Saturday: 7:30am-3pm; Sunday: Closed', false)
+on conflict (slug) do nothing;
 
 -- ============================================================================
 -- 3. MENU ITEMS

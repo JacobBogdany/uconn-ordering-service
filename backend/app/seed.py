@@ -4,7 +4,7 @@ Owner: Jacob Bogdany (Catalog and Slice 1).
 
 Populates:
   - Demo auth users and public profiles (Demo Student & Demo Operator).
-  - 3 campus dining locations (The Beanery, Bookworms Cafe, Putnam Grab-and-Go).
+  - 3 illustrative ordering locations and public retail directory listings.
   - 14 representative menu items across all 3 venues with dietary tags.
   - Relational modifier groups and modifier options adhering to check constraints.
 
@@ -13,8 +13,11 @@ Safe to re-run multiple times on empty or populated databases.
 
 from __future__ import annotations
 
+import json
 import logging
+from pathlib import Path
 from typing import Any
+import uuid
 
 from app.config import get_settings
 from app.database import get_supabase_client
@@ -56,6 +59,34 @@ LOCATIONS_DATA = [
         "is_open": False,
     },
 ]
+
+
+def load_retail_locations() -> list[dict[str, Any]]:
+    """Load the public UConn retail snapshot as non-orderable directory entries."""
+    snapshot_path = Path(__file__).resolve().parents[1] / "data" / "uconn_retail_locations.json"
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    existing_slugs = {row["slug"] for row in LOCATIONS_DATA}
+    result = []
+    for source in snapshot["locations"]:
+        slug = source["slug"]
+        # Keep the existing demo identities, names, menus, and stable IDs.
+        if slug in existing_slugs:
+            continue
+        result.append(
+            {
+                "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"huskybite-uconn-retail:{slug}")),
+                "slug": slug,
+                "name": source["name"],
+                "building": source["building"],
+                "hours_text": source["hours_text"],
+                # Public hours are term-dependent and not real-time status.
+                "is_open": False,
+            }
+        )
+    return result
+
+
+RETAIL_LOCATIONS_DATA = load_retail_locations()
 
 MENU_ITEMS_DATA = [
     # --- The Beanery (5 items) ---
@@ -405,6 +436,16 @@ def seed_database() -> dict[str, int]:
     logger.info("Seeding %d locations...", len(LOCATIONS_DATA))
     client.table("locations").upsert(LOCATIONS_DATA, on_conflict="slug").execute()
 
+    # Import public listings without changing the demo venues or overwriting
+    # manually curated open status on locations already in the database.
+    retail_slugs = [row["slug"] for row in RETAIL_LOCATIONS_DATA]
+    existing_retail = client.table("locations").select("slug").in_("slug", retail_slugs).execute().data or []
+    existing_retail_slugs = {row["slug"] for row in existing_retail}
+    new_retail = [row for row in RETAIL_LOCATIONS_DATA if row["slug"] not in existing_retail_slugs]
+    if new_retail:
+        client.table("locations").insert(new_retail).execute()
+    logger.info("Added %d public retail directory listings", len(new_retail))
+
     logger.info("Seeding %d menu items...", len(MENU_ITEMS_DATA))
     client.table("menu_items").upsert(MENU_ITEMS_DATA, on_conflict="id").execute()
 
@@ -416,7 +457,7 @@ def seed_database() -> dict[str, int]:
 
     counts = {
         "profiles": len(profiles),
-        "locations": len(LOCATIONS_DATA),
+        "locations": len(LOCATIONS_DATA) + len(RETAIL_LOCATIONS_DATA),
         "menu_items": len(MENU_ITEMS_DATA),
         "modifier_groups": len(MODIFIER_GROUPS_DATA),
         "modifier_options": len(MODIFIER_OPTIONS_DATA),

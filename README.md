@@ -44,6 +44,21 @@ Backend tests: `pip install -r backend\requirements-dev.txt`, then `pytest backe
 
 The cart is priced by `POST /api/orders/quote` before checkout (read-only, student session); see [`context/checkout_contract.md`](context/checkout_contract.md) section 7. Cancellation/refund is not part of the demo.
 
+## Demo UConn retail-location snapshot
+
+`backend/data/uconn_retail_locations.json` is a demo snapshot from UConn Dining's public [Retail Hours page](https://dining.uconn.edu/retail-hours/). It includes cafes, Student Union retail/eateries, the Dairy Bar, Mango, and the regional-campus cafes; it excludes dining halls and campus franchises. The seasonal food truck is included as a directory-only entry because its location and schedule change. Hours are term-dependent, informational, and not a live open/closed feed.
+
+Refresh the snapshot from the repository root with:
+
+```powershell
+cd backend
+python scripts/scrape_uconn_retail_locations.py
+```
+
+The scraper uses only Python's standard library, validates that expected location headings still exist, and writes the JSON only after a complete successful scrape. The Supabase seed imports the 14 locations not already represented by the existing Beanery and Bookworms demo venues. The Python seeder reads the snapshot directly; `supabase/seed.sql` contains the same captured entries. Catalog API responses derive `ordering_ready` from whether a venue has menu items, so directory-only listings show “Menu coming soon” and cannot be selected for ordering. Curate menus and prices before making any of these locations orderable.
+
+To expose the directory entries in a connected environment, run `python -m app.seed` from `backend/` with the backend Supabase variables configured, or rerun `supabase/seed.sql` in the Supabase SQL Editor. Seeding is a separate database operation; deploying the API does not execute it. Re-scraping refreshes the JSON snapshot, but the SQL copy must be refreshed separately before using the SQL seed.
+
 ## Database Setup & Safe Reset Runbook (Supabase)
 
 To configure a clean Supabase database or reset sample demo data:

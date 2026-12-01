@@ -47,15 +47,16 @@ export default function LocationsPage() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {locations.map((loc) => (
-            <button
+          {locations.map((loc) => {
+            const canOrder = loc.is_open && loc.ordering_ready;
+            return <button
               key={loc.id}
-              onClick={() => loc.is_open && navigate(`/locations/${loc.id}/menu`)}
-              disabled={!loc.is_open}
+              onClick={() => canOrder && navigate(`/locations/${loc.id}/menu`)}
+              disabled={!canOrder}
               className={`text-left p-5 rounded-2xl border-2 transition-all shadow-sm ${
-                loc.is_open
+                canOrder
                   ? 'border-blue-100 bg-white hover:border-blue-400 hover:shadow-md cursor-pointer'
-                  : 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
+                  : 'border-gray-100 bg-gray-50 opacity-75 cursor-not-allowed'
               }`}
             >
               <div className="flex items-start justify-between mb-2">
@@ -65,16 +66,18 @@ export default function LocationsPage() {
                 </div>
                 <span
                   className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                    loc.is_open ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
+                    !loc.ordering_ready
+                      ? 'bg-amber-100 text-amber-800'
+                      : loc.is_open ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
                   }`}
                 >
-                  {loc.is_open ? 'Open' : 'Closed'}
+                  {!loc.ordering_ready ? 'Menu coming soon' : loc.is_open ? 'Open' : 'Closed'}
                 </span>
               </div>
 
               <div className="text-xs text-gray-500 mb-3">🕐 {loc.hours}</div>
 
-              {loc.is_open && (
+              {canOrder && (
                 <div className="flex gap-3 text-xs text-gray-600">
                   <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full">
                     {loc.active_orders_count} active orders
@@ -84,8 +87,11 @@ export default function LocationsPage() {
                   </span>
                 </div>
               )}
-            </button>
-          ))}
+              {!loc.ordering_ready && (
+                <p className="mt-3 text-xs text-amber-800">Demo directory listing; hours are informational and ordering is not configured.</p>
+              )}
+            </button>;
+          })}
         </div>
       )}
     </div>

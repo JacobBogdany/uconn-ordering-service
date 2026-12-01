@@ -15,7 +15,7 @@ Own location/menu catalog, dietary filters, availability management, representat
 **Acceptance:** migration applies cleanly in Supabase; a documented seed command creates all three venues, at least twelve menu items, customization data, and demo identities on an empty database and can be re-run; catalog can be read consistently by the UI; duplicate mock catalog sources are retired or clearly isolated.
 
 **Handoff (Milestone 1):**
-- **SQL Seed:** `supabase/seed.sql` contains an idempotent migration script creating all 3 venues (`beanery`, `bookworms`, `putnam`), 14 representative menu items, relational modifier groups and modifier options, and the demo identities (`auth.users` + `public.profiles` for `00000000-0000-4000-8000-000000000001` and `00000000-0000-4000-8000-000000000002`).
+- **SQL Seed:** `supabase/seed.sql` contains an idempotent seed creating the 3 illustrative ordering venues, 14 public UConn retail directory listings (excluding dining halls), 14 representative menu items, relational modifier groups/options, and demo identities (`auth.users` + `public.profiles` for the two fixed demo UUIDs).
 - **Python Seeder:** `backend/app/seed.py` provides a runnable script (`python -m app.seed`) to populate Supabase programmatically via service-role credentials.
 - **Contract Verification:** `backend/tests/test_seed_contract.py` validates the venue slugs, item counts, UUID format, and modifier group check constraints (`min_select <= max_select`, `is_required => min_select > 0`).
 - **Canonical Mock Data:** `frontend/src/mockData.ts` unified with the exact UUIDs and categories of the Supabase seed, with prominent disclaimers documenting that menus, hours, and balances are illustrative sample data.
@@ -55,6 +55,7 @@ Own location/menu catalog, dietary filters, availability management, representat
 - [x] Own Supabase project setup and release configuration: apply committed migrations, enable/verify RLS, run the repeatable seed, and set demo identity UUIDs.
 - [x] Own Render deployment for both API Web Service and frontend Static Site; configure build/start commands, `VITE_API_URL`, CORS origins, health check/SPA fallback, and Supabase secrets in Render environment settings.
 - [x] Verify the deployed API connects to the intended Supabase project, the frontend reaches the API, and the complete demo works from the published URL. Record URLs and safe redeploy/seed steps in the README without committing credentials.
+- [ ] After Supabase connectivity is restored, run the updated seed and verify the API returns the 14 public retail directory listings. Confirm they appear as “Menu coming soon” until curated menu data exists; hours are informational and should not be treated as live status.
 
 **Acceptance:** deployed catalog, filters, modifiers, and inventory state agree with checkout and remain correct after refresh; Jacob owns the deployed Supabase/Render configuration and records the operational handoff.
 

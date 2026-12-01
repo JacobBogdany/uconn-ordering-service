@@ -6,6 +6,8 @@ services:
     name: huskybite-api
     runtime: python
     plan: free
+    branch: main
+    autoDeployTrigger: commit
     rootDir: .
     buildCommand: pip install -r backend/requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --app-dir backend
@@ -36,6 +38,8 @@ services:
   - type: web
     name: huskybite-frontend
     runtime: static
+    branch: main
+    autoDeployTrigger: commit
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: dist

@@ -49,6 +49,11 @@ def list_locations() -> list[LocationOut]:
     res = client.table("locations").select("id, slug, name, building, hours_text, is_open").order("name").execute()
     rows = res.data or []
 
+    # Listings with no catalog items are informational directory entries, not
+    # orderable venues. Derive readiness from the same rows used by menu APIs.
+    menu_rows = client.table("menu_items").select("location_id").execute().data or []
+    menu_location_ids = {str(item["location_id"]) for item in menu_rows if item.get("location_id")}
+
     # Derive active order counts per location if orders table is available
     active_counts: dict[str, int] = {}
     try:
@@ -80,6 +85,7 @@ def list_locations() -> list[LocationOut]:
                 building=row.get("building", ""),
                 hours=row.get("hours_text") or "Hours not specified",
                 is_open=bool(row.get("is_open", True)),
+                ordering_ready=loc_id in menu_location_ids,
                 active_orders_count=active_orders,
                 estimated_wait_minutes=wait_mins,
             )

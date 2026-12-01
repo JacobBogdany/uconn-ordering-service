@@ -32,6 +32,7 @@ export interface Location {
   building: string;
   hours: string;
   is_open: boolean;
+  ordering_ready: boolean;
   active_orders_count: number;
   estimated_wait_minutes: number;
 }
