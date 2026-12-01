@@ -5,7 +5,8 @@ Owner: Jacob Bogdany (Catalog and Slice 1).
 Populates:
   - Demo public profiles (two Students & one Operator; auth.users are created by the SQL seed).
   - 3 illustrative ordering locations and public retail directory listings.
-  - 14 representative menu items across all 3 venues with dietary tags.
+  - Representative demo menus and a dated snapshot of verified public items
+    for The Coop, SAMBAZON, and Union Street Market.
   - Relational modifier groups and modifier options adhering to check constraints.
 
 Safe to re-run multiple times on empty or populated databases.
@@ -33,6 +34,9 @@ DEMO_OPERATOR_ID = "00000000-0000-4000-8000-000000000002"
 LOC_BEANERY_ID = "10000000-0000-4000-8000-000000000001"
 LOC_BOOKWORMS_ID = "10000000-0000-4000-8000-000000000002"
 LOC_PUTNAM_ID = "10000000-0000-4000-8000-000000000003"
+LOC_SAMBAZON_ID = "eec62073-f311-5828-b712-469a59089c53"
+LOC_COOP_ID = "c9b44fb2-0bf3-508c-ad82-ba47124e8d30"
+LOC_UNION_STREET_MARKET_ID = "73755edf-f89b-5673-9941-b3e777ebe497"
 
 LOCATIONS_DATA = [
     {
@@ -233,7 +237,83 @@ MENU_ITEMS_DATA = [
         "dietary_tags": ["vegetarian", "gluten-free"],
         "is_available": True,
     },
+    # Public UConn menu snapshot (prices/items are subject to change; source
+    # pages are linked in backend/data/uconn_retail_locations.json).
+    # --- The Coop ---
+    {"id": "20000000-0000-4000-8000-000000000401", "location_id": LOC_COOP_ID, "name": "Flex Meal Chicken Tenders & Fries", "description": "Chicken tenders with fries; listed as a Flex Meal on UConn's menu.", "category": "Combos", "base_price": 7.00, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000402", "location_id": LOC_COOP_ID, "name": "BBQ Chicken Wrap & Fries", "description": "BBQ crispy chicken wrap served with fries.", "category": "Combos", "base_price": 10.50, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000403", "location_id": LOC_COOP_ID, "name": "Small Chicken Tenders & Fries", "description": "Small chicken tender portion with fries.", "category": "Combos", "base_price": 8.50, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000404", "location_id": LOC_COOP_ID, "name": "Buffalo Crispy Chicken Wrap", "description": "Crispy chicken wrap with buffalo sauce.", "category": "Wraps", "base_price": 9.50, "dietary_tags": [], "is_available": True},
+    # --- SAMBAZON (regular bowl prices; sizes represented as distinct SKUs) ---
+    {"id": "20000000-0000-4000-8000-000000000411", "location_id": LOC_SAMBAZON_ID, "name": "Huskies Açaí Bowl (Regular)", "description": "SAMBAZON açaí topped with granola, banana, blueberries, and coconut.", "category": "Açaí Bowls", "base_price": 13.50, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000412", "location_id": LOC_SAMBAZON_ID, "name": "Berry Açaí Bowl (Small)", "description": "SAMBAZON açaí topped with granola, banana, strawberries, and blueberries.", "category": "Açaí Bowls", "base_price": 10.00, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000413", "location_id": LOC_SAMBAZON_ID, "name": "Berry Açaí Bowl (Regular)", "description": "SAMBAZON açaí topped with granola, banana, strawberries, and blueberries.", "category": "Açaí Bowls", "base_price": 13.00, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000414", "location_id": LOC_SAMBAZON_ID, "name": "Protein Açaí Bowl (Small)", "description": "Açaí and peanut butter topped with granola, banana, almonds, cashews, cacao nibs, and coconut.", "category": "Açaí Bowls", "base_price": 11.50, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000415", "location_id": LOC_SAMBAZON_ID, "name": "Coconut Mango Açaí Bowl (Regular)", "description": "SAMBAZON açaí topped with granola, banana, mango, and coconut.", "category": "Açaí Bowls", "base_price": 11.00, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000416", "location_id": LOC_SAMBAZON_ID, "name": "Create Your Own Açaí Bowl (Small)", "description": "Açaí with granola and banana; additional toppings cost extra in person.", "category": "Açaí Bowls", "base_price": 7.00, "dietary_tags": [], "is_available": True},
+    # --- Union Street Market (representative items from published menu) ---
+    {"id": "20000000-0000-4000-8000-000000000421", "location_id": LOC_UNION_STREET_MARKET_ID, "name": "Chicken Burrito", "description": "Tostada Grill chicken burrito.", "category": "Tostada Grill", "base_price": 8.55, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000422", "location_id": LOC_UNION_STREET_MARKET_ID, "name": "Veggie Bean Burrito", "description": "Tostada Grill veggie bean burrito.", "category": "Tostada Grill", "base_price": 8.75, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000423", "location_id": LOC_UNION_STREET_MARKET_ID, "name": "Chicken Taco Salad", "description": "Tostada Grill chicken taco salad.", "category": "Tostada Grill", "base_price": 9.75, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000424", "location_id": LOC_UNION_STREET_MARKET_ID, "name": "Build Your Own Salad", "description": "Good Earth salad; custom toppings change the final ingredients and price in person.", "category": "Good Earth", "base_price": 6.75, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000425", "location_id": LOC_UNION_STREET_MARKET_ID, "name": "Cheese Pizza", "description": "Pompeii Oven cheese pizza.", "category": "Pompeii Oven", "base_price": 3.75, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000426", "location_id": LOC_UNION_STREET_MARKET_ID, "name": "Chicken Parm Sub", "description": "Pompeii Oven chicken parmesan sub.", "category": "Pompeii Oven", "base_price": 7.75, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000427", "location_id": LOC_UNION_STREET_MARKET_ID, "name": "Small White Mac & Cheese", "description": "Small serving of white mac and cheese.", "category": "Soups & Sides", "base_price": 6.25, "dietary_tags": [], "is_available": True},
+    {"id": "20000000-0000-4000-8000-000000000428", "location_id": LOC_UNION_STREET_MARKET_ID, "name": "Garden Side Salad", "description": "Market Express garden side salad.", "category": "Market Express", "base_price": 4.00, "dietary_tags": [], "is_available": True},
 ]
+
+# Complete item/price snapshot from the public UConn menus referenced in the
+# retail catalog JSON. IDs are deterministic so rerunning the seed is safe.
+PUBLIC_MENU_LOCATION_IDS = {
+    "the-coop": LOC_COOP_ID,
+    "sambazon-acai": LOC_SAMBAZON_ID,
+    "union-street-market": LOC_UNION_STREET_MARKET_ID,
+}
+LEGACY_PUBLIC_MENU_IDS = {
+    (LOC_COOP_ID, "Flex Meal Chicken Tenders & Fries"): "20000000-0000-4000-8000-000000000401",
+    (LOC_COOP_ID, "BBQ Chicken Wrap & Fries"): "20000000-0000-4000-8000-000000000402",
+    (LOC_COOP_ID, "Small Chicken Tenders & Fries"): "20000000-0000-4000-8000-000000000403",
+    (LOC_COOP_ID, "Buffalo Crispy Chicken Wrap"): "20000000-0000-4000-8000-000000000404",
+    (LOC_SAMBAZON_ID, "Huskies Açaí Bowl (Regular)"): "20000000-0000-4000-8000-000000000411",
+    (LOC_SAMBAZON_ID, "Berry Açaí Bowl (Small)"): "20000000-0000-4000-8000-000000000412",
+    (LOC_SAMBAZON_ID, "Berry Açaí Bowl (Regular)"): "20000000-0000-4000-8000-000000000413",
+    (LOC_SAMBAZON_ID, "Protein Açaí Bowl (Small)"): "20000000-0000-4000-8000-000000000414",
+    (LOC_SAMBAZON_ID, "Coconut Mango Açaí Bowl (Regular)"): "20000000-0000-4000-8000-000000000415",
+    (LOC_SAMBAZON_ID, "Create Your Own Açaí Bowl (Small)"): "20000000-0000-4000-8000-000000000416",
+    (LOC_UNION_STREET_MARKET_ID, "Chicken Burrito"): "20000000-0000-4000-8000-000000000421",
+    (LOC_UNION_STREET_MARKET_ID, "Veggie Bean Burrito"): "20000000-0000-4000-8000-000000000422",
+    (LOC_UNION_STREET_MARKET_ID, "Chicken Taco Salad"): "20000000-0000-4000-8000-000000000423",
+    (LOC_UNION_STREET_MARKET_ID, "Build Your Own Salad"): "20000000-0000-4000-8000-000000000424",
+    (LOC_UNION_STREET_MARKET_ID, "Cheese Pizza"): "20000000-0000-4000-8000-000000000425",
+    (LOC_UNION_STREET_MARKET_ID, "Chicken Parm Sub"): "20000000-0000-4000-8000-000000000426",
+    (LOC_UNION_STREET_MARKET_ID, "Small White Mac & Cheese"): "20000000-0000-4000-8000-000000000427",
+    (LOC_UNION_STREET_MARKET_ID, "Garden Side Salad"): "20000000-0000-4000-8000-000000000428",
+}
+
+public_menu_path = Path(__file__).resolve().parents[1] / "data" / "uconn_demo_menus.json"
+public_menu_snapshot = json.loads(public_menu_path.read_text(encoding="utf-8"))
+existing_menu_keys = {(item["location_id"], item["name"]) for item in MENU_ITEMS_DATA}
+for slug, menu_rows in public_menu_snapshot["menus"].items():
+    location_id = PUBLIC_MENU_LOCATION_IDS[slug]
+    for index, row in enumerate(menu_rows, start=1):
+        name, category, price = row[:3]
+        key = (location_id, name)
+        if key in existing_menu_keys:
+            continue
+        MENU_ITEMS_DATA.append({
+            "id": LEGACY_PUBLIC_MENU_IDS.get(
+                key,
+                str(uuid.uuid5(uuid.NAMESPACE_URL, f"huskybite-public-menu:{slug}:{name}")),
+            ),
+            "location_id": location_id,
+            "name": name,
+            "description": row[3] if len(row) > 3 else "UConn menu listing; see the official menu for current ingredients and availability.",
+            "category": category,
+            "base_price": price,
+            "dietary_tags": [],
+            "is_available": True,
+        })
+        existing_menu_keys.add(key)
 
 MODIFIER_GROUPS_DATA = [
     # Item: Iced Vanilla Latte (item-101)

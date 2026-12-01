@@ -55,7 +55,7 @@ cd backend
 python scripts/scrape_uconn_retail_locations.py
 ```
 
-The scraper uses only Python's standard library, validates that expected location headings still exist, and writes the JSON only after a complete successful scrape. The Supabase seed imports the 14 locations not already represented by the existing Beanery and Bookworms demo venues. The Python seeder reads the snapshot directly; `supabase/seed.sql` contains the same captured entries. Catalog API responses derive `ordering_ready` from whether a venue has menu items, so directory-only listings show “Menu coming soon” and cannot be selected for ordering. Curate menus and prices before making any of these locations orderable.
+The scraper uses only Python's standard library, validates that expected location headings still exist, and writes the JSON only after a complete successful scrape. The Supabase seed imports the 14 locations not already represented by the existing Beanery and Bookworms demo venues. The Python seeder reads the snapshot directly; `supabase/seed.sql` contains the same captured entries. Catalog API responses derive `ordering_ready` from whether a venue has menu items. The Coop, SAMBAZON, and Union Street Market now have all 115 item/price entries from the supplied public menu pages in [`backend/data/uconn_demo_menus.json`](backend/data/uconn_demo_menus.json); the remaining public directory entries still show “Menu coming soon.” These are dated demo snapshots, not live menu feeds: prices, offerings, and availability can change, so refresh them from the linked official pages before a real deployment. The seed intentionally does not infer dietary/allergen labels where the source has not been mapped into our dietary-tag vocabulary.
 
 To expose the directory entries in a connected environment, run `python -m app.seed` from `backend/` with the backend Supabase variables configured, or rerun `supabase/seed.sql` in the Supabase SQL Editor. Seeding is a separate database operation; deploying the API does not execute it. Re-scraping refreshes the JSON snapshot, but the SQL copy must be refreshed separately before using the SQL seed.
 
@@ -69,7 +69,7 @@ In the **Supabase SQL Editor**, execute the migration and seed files in this exa
 1. **Base Schema**: Run [`supabase/migrations/20261110120000_initial_schema.sql`](supabase/migrations/20261110120000_initial_schema.sql)
    - Creates `profiles`, `locations`, `menu_items`, `modifier_groups`, `modifier_options`, `orders`, and `order_items` tables with RLS and trigger functions.
 2. **Catalog & Identity Seed**: Run [`supabase/seed.sql`](supabase/seed.sql) (or run `python -m app.seed` from `backend/` with credentials configured in `backend/.env`)
-   - Populates the 3 campus venues (`The Beanery`, `Bookworms Cafe`, `Putnam Grab-and-Go`), 14 representative menu items, 12 modifier groups with 33 options, and the demo student and operator profiles.
+   - Populates the 3 original demo venues, 14 illustrative items with modifiers, public UConn location listings, all 115 listed items across The Coop, SAMBAZON, and Union Street Market, plus demo profiles.
 3. **Checkout Migration**: Run [`supabase/migrations/20261117120000_checkout.sql`](supabase/migrations/20261117120000_checkout.sql)
    - Installs the `place_order` stored procedure, `pickup_counters`, and idempotency constraints for atomic checkout.
 4. **Demo Top-Up Migration**: Run [`supabase/migrations/20261201140000_demo_deposits.sql`](supabase/migrations/20261201140000_demo_deposits.sql)
