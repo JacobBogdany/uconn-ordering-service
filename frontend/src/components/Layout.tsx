@@ -16,7 +16,7 @@ export default function Layout() {
       {/* Role Switcher Banner */}
       <div className="bg-blue-900 text-white text-center text-xs sm:text-sm py-1.5 px-3 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
         <span className="font-medium">🎓 Demo Mode</span>
-        <span className="text-blue-100">Signed in as {demoAuth?.persona === 'operator' ? 'Operator' : 'Student'}</span>
+        <span className="text-blue-100">Signed in as {demoAuth?.display_name ?? (viewRole === 'staff' ? 'Operator' : 'Student')}</span>
         <button
           type="button"
           onClick={() => { logoutDemo(); navigate('/login'); }}

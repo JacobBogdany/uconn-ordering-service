@@ -23,6 +23,8 @@ services:
         value: "60"
       - key: DEMO_STUDENT_USER_ID
         value: "00000000-0000-4000-8000-000000000001"
+      - key: DEMO_SECOND_STUDENT_USER_ID
+        value: "00000000-0000-4000-8000-000000000003"
       - key: DEMO_OPERATOR_USER_ID
         value: "00000000-0000-4000-8000-000000000002"
       - key: SUPABASE_URL

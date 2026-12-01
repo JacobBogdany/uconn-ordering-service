@@ -19,7 +19,11 @@ def login_as_demo_persona(payload: DemoLoginRequest) -> DemoLoginResponse:
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    display_name = "Demo Student" if payload.persona == "student" else "Demo Operator"
+    display_name = {
+        "student": "Demo Student",
+        "student2": "Demo Student 2",
+        "operator": "Demo Operator",
+    }[payload.persona]
     return DemoLoginResponse(
         access_token=token,
         persona=payload.persona,

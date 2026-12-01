@@ -22,6 +22,10 @@ def issue_demo_session(persona: DemoPersona) -> tuple[str, str, AppRole, datetim
         user_id = settings.demo_student_user_id
         role: AppRole = "student"
         display_name = "Demo Student"
+    elif persona == "student2":
+        user_id = settings.demo_second_student_user_id
+        role = "student"
+        display_name = "Demo Student 2"
     else:
         user_id = settings.demo_operator_user_id
         role = "staff"
@@ -55,10 +59,11 @@ def verify_demo_session(token: str) -> dict[str, Any] | None:
 
     if claims.get("token_type") != "demo" or claims.get("role") not in {"student", "staff"}:
         return None
-    expected_role = "staff" if claims.get("sub") == settings.demo_operator_user_id else "student"
-    expected_persona = "operator" if expected_role == "staff" else "student"
-    if claims.get("sub") not in {settings.demo_student_user_id, settings.demo_operator_user_id}:
-        return None
-    if claims.get("role") != expected_role or claims.get("persona") != expected_persona:
+    allowed_sessions = {
+        (settings.demo_student_user_id, "student", "student"),
+        (settings.demo_second_student_user_id, "student2", "student"),
+        (settings.demo_operator_user_id, "operator", "staff"),
+    }
+    if (claims.get("sub"), claims.get("persona"), claims.get("role")) not in allowed_sessions:
         return None
     return claims

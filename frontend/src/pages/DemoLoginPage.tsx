@@ -30,11 +30,11 @@ export default function DemoLoginPage() {
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-200">UConn Campus Dining</p>
           <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">Welcome to HuskyBite</h1>
           <p className="mx-auto mt-4 max-w-xl text-blue-100">
-            Choose a demo role to explore the student ordering experience or the dining operator workspace.
+            Choose a demo account to explore the student ordering experience or the dining operator workspace.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <button
             type="button"
             onClick={() => void enterDemo('student')}
@@ -46,6 +46,20 @@ export default function DemoLoginPage() {
             <span className="mt-2 block text-sm leading-6 text-slate-600">Browse campus menus, customize an order, and follow it to pickup.</span>
             <span className="mt-6 inline-flex rounded-full bg-blue-800 px-4 py-2 text-sm font-semibold text-white group-hover:bg-blue-900">
               {pendingPersona === 'student' ? 'Signing in…' : 'Open student view'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void enterDemo('student2')}
+            disabled={pendingPersona !== null}
+            className="group rounded-3xl border border-white/70 bg-white p-6 text-left shadow-xl transition hover:-translate-y-1 hover:shadow-2xl disabled:cursor-wait disabled:opacity-70 sm:p-8"
+          >
+            <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-2xl" aria-hidden="true">🧑‍🎓</span>
+            <span className="block text-xl font-bold text-blue-950">Log in as Student 2</span>
+            <span className="mt-2 block text-sm leading-6 text-slate-600">A separate student account with its own demo profile and balance.</span>
+            <span className="mt-6 inline-flex rounded-full bg-violet-700 px-4 py-2 text-sm font-semibold text-white group-hover:bg-violet-800">
+              {pendingPersona === 'student2' ? 'Signing in…' : 'Open second student view'}
             </span>
           </button>
 

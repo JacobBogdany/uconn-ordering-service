@@ -112,10 +112,13 @@ To reset orders and restore student balances to initial demo states without drop
   - `DEMO_SESSION_SECRET`: Generate a 48+ character random token (`python -c "import secrets; print(secrets.token_urlsafe(48))"`).
   - `DEMO_SESSION_TTL_MINUTES`: `60`
   - `DEMO_STUDENT_USER_ID`: `00000000-0000-4000-8000-000000000001`
+  - `DEMO_SECOND_STUDENT_USER_ID`: `00000000-0000-4000-8000-000000000003`
   - `DEMO_OPERATOR_USER_ID`: `00000000-0000-4000-8000-000000000002`
   - `SUPABASE_URL`: `https://<your-project-ref>.supabase.co`
   - `SUPABASE_SERVICE_ROLE_KEY`: `<your-supabase-service-role-key>`
   - `FRONTEND_ORIGINS`: `https://huskybite-frontend.onrender.com`
+
+The public demo sign-in offers three one-click accounts: **Demo Student**, **Demo Student 2**, and **Demo Operator**. The students have separate seeded profile IDs and balances; no passwords are required. Re-run `supabase/seed.sql` after deploying the account change so Student 2 has a profile for persisted balance and checkout routes.
 
 #### 2. Vite Frontend Static Site (`huskybite-frontend`)
 - **Type**: Static Site

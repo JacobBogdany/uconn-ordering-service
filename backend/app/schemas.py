@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
-DemoPersona = Literal["student", "operator"]
+DemoPersona = Literal["student", "student2", "operator"]
 AppRole = Literal["student", "staff"]
 
 

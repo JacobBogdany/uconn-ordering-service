@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     demo_session_secret: str = ""
     demo_session_ttl_minutes: int = 60
     demo_student_user_id: str = "00000000-0000-4000-8000-000000000001"
+    demo_second_student_user_id: str = "00000000-0000-4000-8000-000000000003"
     demo_operator_user_id: str = "00000000-0000-4000-8000-000000000002"
     supabase_url: str | None = None
     supabase_service_role_key: str | None = None

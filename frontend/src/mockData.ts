@@ -19,6 +19,15 @@ export const MOCK_STARTING_BALANCES = {
   dining_points: 120,
 };
 
+export const MOCK_STARTING_BALANCES_BY_USER_ID: Record<string, typeof MOCK_STARTING_BALANCES> = {
+  '00000000-0000-4000-8000-000000000001': MOCK_STARTING_BALANCES,
+  '00000000-0000-4000-8000-000000000003': {
+    huskybucks_balance: 30.0,
+    flex_passes: 5,
+    dining_points: 80,
+  },
+};
+
 export const MOCK_LOCATIONS: Location[] = [
   {
     id: '10000000-0000-4000-8000-000000000001',

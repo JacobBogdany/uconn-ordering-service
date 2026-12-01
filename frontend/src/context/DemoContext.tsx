@@ -7,7 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { MOCK_LOCATIONS, MOCK_MENU_ITEMS, MOCK_STARTING_BALANCES } from '../mockData';
+import { MOCK_LOCATIONS, MOCK_MENU_ITEMS, MOCK_STARTING_BALANCES, MOCK_STARTING_BALANCES_BY_USER_ID } from '../mockData';
 import {
   assertSufficientBalance,
   buildCreateOrderRequest,
@@ -366,7 +366,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   );
 
   const studentId = demoAuth?.role === 'student' ? demoAuth.user_id : null;
-  const balances: MockBalances = (studentId && balancesByUser[studentId]) || MOCK_STARTING_BALANCES;
+  const defaultBalances = studentId ? MOCK_STARTING_BALANCES_BY_USER_ID[studentId] : undefined;
+  const balances: MockBalances = (studentId && balancesByUser[studentId]) || defaultBalances || MOCK_STARTING_BALANCES;
   const session: BalanceResponse = apiBalance && apiBalance.user_id === studentId
     ? apiBalance
     : {
@@ -419,7 +420,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       if (!studentId) return;
       setBalancesByUser((prev) => ({
         ...prev,
-        [studentId]: update(prev[studentId] ?? { ...MOCK_STARTING_BALANCES }),
+        [studentId]: update(prev[studentId] ?? { ...(MOCK_STARTING_BALANCES_BY_USER_ID[studentId] ?? MOCK_STARTING_BALANCES) }),
       }));
     },
     [studentId]
