@@ -16,9 +16,9 @@ export default function Layout() {
   return (
     <div className="hb-shell flex flex-col">
       <div className="hb-demo-strip">
-        <span>HuskyBite demo</span><span aria-hidden="true">·</span>
+        <span>HuskyBite</span><span aria-hidden="true">·</span>
         <span>Signed in as {demoAuth?.display_name ?? (viewRole === 'staff' ? 'Operator' : 'Student')}</span>
-        <button type="button" onClick={() => { logoutDemo(); navigate('/login'); }}>Switch demo account</button>
+        <button type="button" onClick={() => { logoutDemo(); navigate('/login'); }}>Log out</button>
       </div>
 
       <header className="hb-header">
