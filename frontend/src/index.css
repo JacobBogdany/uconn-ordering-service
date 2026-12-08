@@ -110,9 +110,13 @@ a { color: inherit; }
 .hb-location-note { margin: 13px 0 0; padding-top: 11px; border-top: 1px solid #edf0f2; color: #78828a; font-size: 10px; line-height: 1.5; }
 .hb-alert { padding: 12px 14px; border: 1px solid #e2c8c8; background: #fff8f8; color: #7a212c; font-size: 12px; }
 
-.hb-menu-banner { min-height: 185px; position: relative; display: flex; align-items: flex-end; margin-bottom: 20px; padding: 25px; color: white; background: linear-gradient(90deg, rgba(0,14,47,.9), rgba(0,14,47,.25)), url('https://dining.media.uconn.edu/wp-content/uploads/sites/125/2021/01/MarketCafe-1024x717.jpg') center/cover; }
+.hb-menu-banner { min-height: 185px; position: relative; overflow: hidden; display: flex; align-items: flex-end; margin-bottom: 20px; padding: 25px; background: var(--uconn-navy); color: white; }
+.hb-menu-banner::after { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, rgba(0,14,47,.91) 0%, rgba(0,14,47,.65) 48%, rgba(0,14,47,.12) 100%); }
+.hb-menu-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 48%; }
+.hb-menu-copy { position: relative; z-index: 2; }
 .hb-menu-banner h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(30px, 4vw, 44px); letter-spacing: -.03em; line-height: 1; }
 .hb-menu-banner p { margin: 8px 0 0; color: rgba(255,255,255,.86); font-size: 12px; }
+.hb-menu-banner .hb-eyebrow { color: rgba(255,255,255,.75); }
 .hb-menu-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; padding: 12px; border: 1px solid var(--line); background: white; }
 .hb-menu-search { flex: 1 1 240px; min-height: 40px; padding: 0 12px; border: 1px solid #d5dbe0; border-radius: 2px; outline: none; font-size: 12px; }
 .hb-menu-search:focus { border-color: var(--uconn-navy); box-shadow: 0 0 0 2px rgba(0,14,47,.1); }

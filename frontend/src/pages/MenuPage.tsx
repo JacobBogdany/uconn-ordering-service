@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useDemo } from '../context/DemoContext';
 import type { CartItem, DietaryTag, MenuItem } from '../types';
 import CustomizationModal from '../components/CustomizationModal';
+import { diningPhotoFor } from '../lib/diningPhotos';
 
 const DIETARY_FILTERS: { label: string; tag: DietaryTag }[] = [
   { label: 'Vegan', tag: 'vegan' },
@@ -11,8 +12,6 @@ const DIETARY_FILTERS: { label: string; tag: DietaryTag }[] = [
   { label: 'Dairy-free', tag: 'dairy-free' },
   { label: 'Halal', tag: 'halal' },
 ];
-
-const MENU_PHOTO = 'https://dining.media.uconn.edu/wp-content/uploads/sites/125/2021/01/MarketCafe-1024x717.jpg';
 
 export default function MenuPage() {
   const { locationId } = useParams<{ locationId: string }>();
@@ -52,6 +51,7 @@ export default function MenuPage() {
 
   if (!location) return <div className="py-20 text-center"><p className="font-bold text-gray-700">Location not found.</p><button type="button" onClick={() => navigate('/locations')} className="mt-3 text-sm font-bold text-blue-800 underline">Return to locations</button></div>;
 
+  const venuePhoto = diningPhotoFor(location.name);
   const toggleTag = (tag: DietaryTag) => setActiveTags((previous) => previous.includes(tag) ? previous.filter((item) => item !== tag) : [...previous, tag]);
   const query = search.trim().toLowerCase();
   const filtered = menuItems.filter((item) => {
@@ -64,10 +64,11 @@ export default function MenuPage() {
   return (
     <div>
       <button type="button" onClick={() => navigate('/locations')} className="mb-3 border-0 bg-transparent p-0 text-xs font-bold text-gray-600 hover:text-blue-950">← All locations</button>
-      <section className="hb-menu-banner" style={{ backgroundImage: `linear-gradient(90deg, rgba(0,14,47,.9), rgba(0,14,47,.25)), url("${MENU_PHOTO}")` }}>
-        <div><p className="hb-eyebrow text-white/75">{location.building} · UConn Dining</p><h1>{location.name}</h1><p>{location.hours} <span aria-hidden="true">·</span> {location.is_open ? 'Open now' : 'Currently closed'}</p></div>
+      <section className="hb-menu-banner">
+        <img src={venuePhoto.src} alt={venuePhoto.alt} className="hb-menu-photo" />
+        <div className="hb-menu-copy"><p className="hb-eyebrow">{location.building} · UConn Dining</p><h1>{location.name}</h1><p>{location.hours} <span aria-hidden="true">·</span> {location.is_open ? 'Open now' : 'Currently closed'}</p></div>
       </section>
-      <p className="-mt-3 mb-4 text-right text-[9px] text-gray-500">Venue photo: UConn Dining Services</p>
+      <p className="-mt-3 mb-4 text-right text-[9px] text-gray-500">Photo: <a href={venuePhoto.sourceUrl} target="_blank" rel="noreferrer" className="underline">{venuePhoto.label} · UConn Dining Services</a></p>
 
       <div className="hb-section-heading"><div><h2>Today’s picks</h2><p>Choose an item to see available customizations.</p></div><span className="text-xs text-gray-500">{filtered.length} items</span></div>
       <div className="hb-menu-controls">
