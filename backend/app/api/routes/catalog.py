@@ -21,6 +21,8 @@ from app.catalog_schemas import (
     ModifierOptionOut,
     UpdateAvailabilityRequest,
     UpdateAvailabilityResponse,
+    UpdateLocationStatusRequest,
+    UpdateLocationStatusResponse,
 )
 from app.database import get_supabase_client
 from app.security.authorization import require_operator
@@ -34,6 +36,19 @@ def _is_valid_uuid(val: str) -> bool:
         return True
     except (ValueError, TypeError, AttributeError):
         return False
+
+
+def _find_location(client: Any, location_id: str) -> dict[str, Any]:
+    """Resolve a location row by UUID or slug, raising 404 if missing."""
+    col = "id" if _is_valid_uuid(location_id) else "slug"
+    loc_res = client.table("locations").select("id, name, is_open").eq(col, location_id).limit(1).execute()
+    loc_rows = loc_res.data or []
+    if not loc_rows:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "NOT_FOUND", "message": f"Location '{location_id}' not found."},
+        )
+    return loc_rows[0]
 
 
 @router.get("/locations", response_model=list[LocationOut])
@@ -106,19 +121,8 @@ def get_location_menu(
             detail={"code": "SERVICE_UNAVAILABLE", "message": "Supabase is not configured; check server environment."},
         )
 
-    # Resolve location by id (UUID) or slug
-    if _is_valid_uuid(location_id):
-        loc_res = client.table("locations").select("id, name").eq("id", location_id).limit(1).execute()
-    else:
-        loc_res = client.table("locations").select("id, name").eq("slug", location_id).limit(1).execute()
-
-    loc_rows = loc_res.data or []
-    if not loc_rows:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "NOT_FOUND", "message": f"Location '{location_id}' not found."},
-        )
-    real_location_id = str(loc_rows[0]["id"])
+    loc = _find_location(client, location_id)
+    real_location_id = str(loc["id"])
 
     # Query menu items for location
     items_res = (
@@ -283,4 +287,33 @@ def update_menu_item_availability(
         name=item_name,
         is_available=payload.is_available,
         message=f"'{item_name}' is now marked {status_str}.",
+    )
+
+
+@router.patch("/locations/{location_id}/status", response_model=UpdateLocationStatusResponse)
+def update_location_status(
+    location_id: str,
+    payload: UpdateLocationStatusRequest,
+    _operator: dict[str, Any] = Depends(require_operator),
+) -> UpdateLocationStatusResponse:
+    """Staff-authorized toggle to open or close a dining location."""
+    client = get_supabase_client()
+    if client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "SERVICE_UNAVAILABLE", "message": "Supabase is not configured; check server environment."},
+        )
+
+    loc = _find_location(client, location_id)
+    real_location_id = str(loc["id"])
+    loc_name = loc["name"]
+
+    client.table("locations").update({"is_open": payload.is_open}).eq("id", real_location_id).execute()
+
+    status_str = "open" if payload.is_open else "closed"
+    return UpdateLocationStatusResponse(
+        id=real_location_id,
+        name=loc_name,
+        is_open=payload.is_open,
+        message=f"'{loc_name}' is now {status_str}.",
     )

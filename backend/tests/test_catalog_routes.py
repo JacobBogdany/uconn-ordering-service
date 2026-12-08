@@ -263,3 +263,53 @@ def test_update_availability_not_found(monkeypatch):
     )
     assert response.status_code == 404
     assert response.json()["detail"]["code"] == "NOT_FOUND"
+
+
+def test_update_location_status_requires_operator_role():
+    client = TestClient(app)
+    res_no_auth = client.patch(
+        f"/api/locations/{MOCK_LOCATION_ID}/status",
+        json={"is_open": False},
+    )
+    assert res_no_auth.status_code == 401
+
+    student_token = token_for(client, "student")
+    res_student = client.patch(
+        f"/api/locations/{MOCK_LOCATION_ID}/status",
+        headers={"Authorization": f"Bearer {student_token}"},
+        json={"is_open": False},
+    )
+    assert res_student.status_code == 403
+
+
+def test_update_location_status_success(monkeypatch):
+    client = TestClient(app)
+    operator_token = token_for(client, "operator")
+    fake_db = FakeSupabase(SAMPLE_TABLES)
+    monkeypatch.setattr(catalog_routes, "get_supabase_client", lambda: fake_db)
+
+    response = client.patch(
+        f"/api/locations/{MOCK_LOCATION_ID}/status",
+        headers={"Authorization": f"Bearer {operator_token}"},
+        json={"is_open": False},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["id"] == MOCK_LOCATION_ID
+    assert data["is_open"] is False
+    assert "closed" in data["message"]
+
+
+def test_update_location_status_not_found(monkeypatch):
+    client = TestClient(app)
+    operator_token = token_for(client, "operator")
+    fake_db = FakeSupabase(SAMPLE_TABLES)
+    monkeypatch.setattr(catalog_routes, "get_supabase_client", lambda: fake_db)
+
+    response = client.patch(
+        "/api/locations/nonexistent-venue/status",
+        headers={"Authorization": f"Bearer {operator_token}"},
+        json={"is_open": True},
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"]["code"] == "NOT_FOUND"

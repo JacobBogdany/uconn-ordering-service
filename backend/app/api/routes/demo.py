@@ -1,7 +1,7 @@
 import logging
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 
 from app.config import get_settings
 from app.database import get_supabase_client
@@ -40,8 +40,8 @@ def login_as_demo_persona(payload: DemoLoginRequest) -> DemoLoginResponse:
 
 
 @router.post("/register", response_model=DemoLoginResponse, status_code=status.HTTP_201_CREATED)
-def create_tester_account(payload: DemoAccountCreateRequest) -> DemoLoginResponse:
-    """Create a passwordless, student-only account for demo testers."""
+def create_tester_account(payload: DemoAccountCreateRequest, response: Response) -> DemoLoginResponse:
+    """Create a passwordless student account or sign back into an existing one by name."""
     settings = get_settings()
     if not settings.demo_mode:
         raise HTTPException(status_code=404, detail="Demo account creation is disabled.")
@@ -56,19 +56,54 @@ def create_tester_account(payload: DemoAccountCreateRequest) -> DemoLoginRespons
     if len(display_name) < 2:
         raise HTTPException(status_code=422, detail="Enter a name with at least two characters.")
 
+    escaped_name = display_name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    try:
+        existing = (
+            client.table("profiles")
+            .select("id, display_name")
+            .eq("role", "student")
+            .ilike("display_name", escaped_name)
+            .order("created_at")
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+    except Exception as exc:
+        logger.exception("Unable to look up existing tester account")
+        raise HTTPException(
+            status_code=503,
+            detail="Could not look up tester account. Check Supabase connectivity and try again.",
+        ) from exc
+
+    if existing:
+        existing_row = existing[0]
+        existing_id = str(existing_row["id"])
+        existing_name = str(existing_row["display_name"])
+        token, user_id, role, expires_at = issue_demo_session("tester", existing_id, existing_name)
+        response.status_code = status.HTTP_200_OK
+        return DemoLoginResponse(
+            access_token=token,
+            persona="tester",
+            role=role,
+            user_id=user_id,
+            display_name=existing_name,
+            expires_at=expires_at,
+        )
+
     # The example.com address is unique and never receives mail; this demo account
     # has no password or email sign-in, only the short-lived signed app session.
     email = f"tester-{uuid4().hex}@example.com"
     user_id: str | None = None
     try:
-        response = client.auth.admin.create_user(
+        auth_response = client.auth.admin.create_user(
             {
                 "email": email,
                 "email_confirm": True,
                 "user_metadata": {"display_name": display_name},
             }
         )
-        user_id = str(response.user.id)
+        user_id = str(auth_response.user.id)
         client.table("profiles").insert(
             {
                 "id": user_id,

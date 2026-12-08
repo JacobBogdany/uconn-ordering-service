@@ -98,8 +98,8 @@ export default function DemoLoginPage() {
           <div className="flex items-start gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-2xl" aria-hidden="true">✨</span>
             <div>
-              <h2 className="text-xl font-bold text-blue-950">Create a tester account</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600">Create a student profile to try the full order flow. No email or password needed. The demo profile is saved in Supabase.</p>
+              <h2 className="text-xl font-bold text-blue-950">Create or resume a tester account</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">Enter a name to create a student profile, or enter an existing name to sign back into that account. No email or password needed.</p>
             </div>
           </div>
           <label htmlFor="tester-name" className="mt-5 block text-sm font-semibold text-slate-700">Name shown on your orders</label>
