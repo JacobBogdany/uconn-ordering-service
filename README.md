@@ -74,6 +74,8 @@ In the **Supabase SQL Editor**, execute the migration and seed files in this exa
    - Installs the `place_order` stored procedure, `pickup_counters`, and idempotency constraints for atomic checkout.
 4. **Demo Top-Up Migration**: Run [`supabase/migrations/20261201140000_demo_deposits.sql`](supabase/migrations/20261201140000_demo_deposits.sql)
    - Installs the service-role-only atomic balance increment for fixed $10, $25, and $50 demo top-ups. This is simulated money; no payment is collected.
+5. **Pending-Order Cancellation Migration**: Run [`supabase/migrations/20261208150000_operator_cancel_pending_order.sql`](supabase/migrations/20261208150000_operator_cancel_pending_order.sql)
+   - Installs the service-role-only atomic operator cancellation procedure. It cancels only `RECEIVED` orders and refunds HuskyBucks in the same transaction.
 
 ### 2. Safe Demo Data Reset
 To reset orders and restore student balances to initial demo states without dropping catalog tables:
@@ -151,6 +153,8 @@ frontend/src/
 supabase/migrations/
   20261110120000_initial_schema.sql  initial Postgres schema & RLS
   20261117120000_checkout.sql        atomic checkout, idempotency & pickup codes
+  20261201140000_demo_deposits.sql   fixed demo balance top-ups
+  20261208150000_operator_cancel_pending_order.sql  pending cancellation & refund
 supabase/seed.sql                     idempotent venue and menu seed
 render.yaml                           infrastructure-as-code deployment blueprint
 ```

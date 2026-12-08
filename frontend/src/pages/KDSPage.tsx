@@ -8,7 +8,7 @@ type QueueResponse = { received: Order[]; prepping: Order[]; ready: Order[] };
 function applyPendingMutations(orders: Order[], pending: Map<string, OrderStatus>): Order[] {
   if (pending.size === 0) return orders;
   return orders
-    .filter((order) => pending.get(order.order_id) !== 'COMPLETED')
+    .filter((order) => !['COMPLETED', 'CANCELLED'].includes(pending.get(order.order_id) ?? ''))
     .map((order) => {
       const pendingStatus = pending.get(order.order_id);
       return pendingStatus ? { ...order, status: pendingStatus } : order;
@@ -20,7 +20,7 @@ function timeElapsed(createdAt: string): string {
   return diff < 1 ? 'just now' : `${diff}m ago`;
 }
 
-function OrderCard({ order, onAdvance, busy }: { order: Order; onAdvance: () => void; busy: boolean }) {
+function OrderCard({ order, onAdvance, onCancel, busy }: { order: Order; onAdvance: () => void; onCancel: () => void; busy: boolean }) {
   const action: Partial<Record<OrderStatus, string>> = { RECEIVED: 'Start Prepping', PREPPING: 'Mark Ready', READY: 'Complete / Hand Off' };
   const colors: Partial<Record<OrderStatus, string>> = { RECEIVED: 'bg-blue-50 border-blue-200', PREPPING: 'bg-orange-50 border-orange-200', READY: 'bg-green-50 border-green-200' };
   const buttons: Partial<Record<OrderStatus, string>> = { RECEIVED: 'bg-blue-700 hover:bg-blue-800', PREPPING: 'bg-orange-500 hover:bg-orange-600', READY: 'bg-green-600 hover:bg-green-700' };
@@ -28,17 +28,20 @@ function OrderCard({ order, onAdvance, busy }: { order: Order; onAdvance: () => 
     <div className={`rounded-xl border-2 p-4 shadow-sm ${colors[order.status] ?? 'bg-gray-50'}`}>
       <div className="mb-2 flex items-start justify-between"><div><div className="text-xl font-black text-blue-900">{order.pickup_code}</div><div className="text-xs text-gray-500">{order.customer_name ?? 'Student'}</div></div><div className="text-right text-xs text-gray-400"><div>🕐 {timeElapsed(order.created_at)}</div><div className="mt-0.5">{order.location_name}</div></div></div>
       <div className="mb-3 space-y-1">{order.items.map((item) => <div key={item.id} className="text-sm"><span className="font-semibold">{item.quantity}× {item.item_name}</span>{item.selected_options.length > 0 && <div className="ml-3 text-xs text-gray-500">{item.selected_options.map((option) => option.name).join(' · ')}</div>}{item.notes && <div className="ml-3 text-xs italic text-orange-600">⚠️ {item.notes}</div>}</div>)}</div>
-      {action[order.status] && <button disabled={busy} onClick={onAdvance} className={`w-full rounded-xl py-2.5 text-sm font-bold text-white disabled:opacity-60 transition-colors ${buttons[order.status]}`}>{busy ? 'Updating…' : action[order.status]}</button>}
+      {action[order.status] && <div className="flex flex-col gap-2">
+        <button disabled={busy} onClick={onAdvance} className={`w-full rounded-xl py-2.5 text-sm font-bold text-white disabled:opacity-60 transition-colors ${buttons[order.status]}`}>{busy ? 'Updating…' : action[order.status]}</button>
+        {order.status === 'RECEIVED' && <button disabled={busy} onClick={onCancel} className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60">Cancel pending order</button>}
+      </div>}
     </div>
   );
 }
 
-function Column({ title, color, orders, busyIds, onAdvance }: { title: string; color: string; orders: Order[]; busyIds: Set<string>; onAdvance: (orderId: string) => void }) {
-  return <div className="flex min-w-0 flex-col gap-3"><div className={`flex items-center gap-2 border-b-2 pb-2 ${color}`}><span className="font-bold text-gray-700">{title}</span><span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">{orders.length}</span></div>{orders.length ? orders.map((order) => <OrderCard key={order.order_id} order={order} busy={busyIds.has(order.order_id)} onAdvance={() => onAdvance(order.order_id)} />) : <div className="py-8 text-center text-sm text-gray-300">No orders</div>}</div>;
+function Column({ title, color, orders, busyIds, onAdvance, onCancel }: { title: string; color: string; orders: Order[]; busyIds: Set<string>; onAdvance: (orderId: string) => void; onCancel: (orderId: string) => void }) {
+  return <div className="flex min-w-0 flex-col gap-3"><div className={`flex items-center gap-2 border-b-2 pb-2 ${color}`}><span className="font-bold text-gray-700">{title}</span><span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">{orders.length}</span></div>{orders.length ? orders.map((order) => <OrderCard key={order.order_id} order={order} busy={busyIds.has(order.order_id)} onAdvance={() => onAdvance(order.order_id)} onCancel={() => onCancel(order.order_id)} />) : <div className="py-8 text-center text-sm text-gray-300">No orders</div>}</div>;
 }
 
 export default function KDSPage() {
-  const { orders: mockOrders, advanceOrderStatus, locations, demoAuth } = useDemo();
+  const { orders: mockOrders, advanceOrderStatus, cancelOrder, locations, demoAuth } = useDemo();
   const [locationFilter, setLocationFilter] = useState('');
   const [queue, setQueue] = useState<Order[]>([]);
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
@@ -187,6 +190,35 @@ export default function KDSPage() {
     }
   }
 
+  async function cancelPending(orderId: string) {
+    const order = queue.find((item) => item.order_id === orderId);
+    if (!order || order.status !== 'RECEIVED' || !demoAuth || busyIds.has(orderId)) return;
+    if (!window.confirm(`Cancel order ${order.pickup_code}? The student will be refunded if they paid with HuskyBucks.`)) return;
+
+    mutationEpochRef.current += 1;
+    pendingMutationsRef.current.set(orderId, 'CANCELLED');
+    setQueue((prev) => prev.filter((item) => item.order_id !== orderId));
+    setBusyIds((prev) => new Set(prev).add(orderId));
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/orders/${encodeURIComponent(orderId)}/status`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${demoAuth.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'CANCELLED' }),
+      });
+      if (response.status === 503) cancelOrder(orderId);
+      else if (!response.ok) throw new Error(`Order cancellation failed (${response.status}).`);
+      setError(null);
+    } catch (cause) {
+      pendingMutationsRef.current.delete(orderId);
+      setQueue((prev) => prev.some((item) => item.order_id === orderId) ? prev : [...prev, order]);
+      setError(cause instanceof Error ? cause.message : 'Unable to cancel the order.');
+    } finally {
+      pendingMutationsRef.current.delete(orderId);
+      mutationEpochRef.current += 1;
+      setBusyIds((prev) => { const nextSet = new Set(prev); nextSet.delete(orderId); return nextSet; });
+    }
+  }
+
   const received = queue.filter((order) => order.status === 'RECEIVED');
   const prepping = queue.filter((order) => order.status === 'PREPPING');
   const ready = queue.filter((order) => order.status === 'READY');
@@ -240,9 +272,9 @@ export default function KDSPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Column title="New Orders" orders={received} color="border-blue-400" busyIds={busyIds} onAdvance={advance} />
-          <Column title="In Preparation" orders={prepping} color="border-orange-400" busyIds={busyIds} onAdvance={advance} />
-          <Column title="Ready for Pickup" orders={ready} color="border-green-500" busyIds={busyIds} onAdvance={advance} />
+          <Column title="New Orders" orders={received} color="border-blue-400" busyIds={busyIds} onAdvance={advance} onCancel={cancelPending} />
+          <Column title="In Preparation" orders={prepping} color="border-orange-400" busyIds={busyIds} onAdvance={advance} onCancel={cancelPending} />
+          <Column title="Ready for Pickup" orders={ready} color="border-green-500" busyIds={busyIds} onAdvance={advance} onCancel={cancelPending} />
         </div>
       )}
     </div>

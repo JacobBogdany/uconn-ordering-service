@@ -216,8 +216,17 @@ def get_order(order_id: str, identity: dict[str, Any] = Depends(require_demo_ide
 @router.patch("/orders/{order_id}/status")
 def update_order_status(order_id: str, payload: OrderStatusUpdate, identity: dict[str, Any] = Depends(require_operator)):
     next_status = payload.status
+    if next_status == "CANCELLED":
+        client = _client()
+        result = client.rpc("cancel_received_order", {"p_order_id": order_id}).execute()
+        data = result.data or {}
+        if not data.get("ok"):
+            if data.get("reason") == "NOT_FOUND":
+                raise HTTPException(404, "Order not found.")
+            raise HTTPException(409, "Only pending orders can be cancelled. Refresh the queue.")
+        return {"order_id": order_id, "status": "CANCELLED", "refunded_amount": data.get("refunded_amount", 0)}
     if next_status not in TIME_COLUMN:
-        raise HTTPException(422, "Status must be PREPPING, READY, or COMPLETED.")
+        raise HTTPException(422, "Status must be PREPPING, READY, COMPLETED, or CANCELLED.")
     client = _client()
     result = client.table("orders").select("id,location_id,status").eq("id", order_id).limit(1).execute()
     rows = result.data or []

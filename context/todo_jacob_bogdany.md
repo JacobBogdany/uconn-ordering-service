@@ -17,6 +17,7 @@ Own location/menu catalog, dietary filters, availability management, representat
 **Handoff (Milestone 1):**
 - **SQL Seed:** `supabase/seed.sql` contains an idempotent seed creating the 3 illustrative ordering venues, 14 public UConn retail directory listings (excluding dining halls), the original 14 illustrative menu items and relational modifiers, plus three demo identities (`auth.users` + `public.profiles`).
 - **Public menu snapshot:** The seed includes all 115 listed items/prices for The Coop, SAMBAZON, and Union Street Market, captured in `backend/data/uconn_demo_menus.json`. Re-run `supabase/seed.sql` in the Supabase SQL Editor after merge to populate them; source links are in `backend/data/uconn_retail_locations.json`. These dated snapshots can change, so refresh them before any non-demo use.
+- **Latest `main` additions:** The location API and inventory screen now let staff open/close locations, and order-ready open locations sort first. Tester registration now resumes an existing student profile when a returning tester enters the same name. Verify both behaviors after Render redeploys.
 - **Python Seeder:** `backend/app/seed.py` provides a runnable script (`python -m app.seed`) to populate Supabase programmatically via service-role credentials.
 - **Contract Verification:** `backend/tests/test_seed_contract.py` validates the venue slugs, item counts, UUID format, and modifier group check constraints (`min_select <= max_select`, `is_required => min_select > 0`).
 - **Canonical Mock Data:** `frontend/src/mockData.ts` unified with the exact UUIDs and categories of the Supabase seed, with prominent disclaimers documenting that menus, hours, and balances are illustrative sample data.
@@ -56,15 +57,17 @@ Own location/menu catalog, dietary filters, availability management, representat
 - [x] Own Supabase project setup and release configuration: apply committed migrations, enable/verify RLS, run the repeatable seed, and set demo identity UUIDs.
 - [x] Own Render deployment for both API Web Service and frontend Static Site; configure build/start commands, `VITE_API_URL`, CORS origins, health check/SPA fallback, and Supabase secrets in Render environment settings.
 - [x] Verify the deployed API connects to the intended Supabase project, the frontend reaches the API, and the complete demo works from the published URL. Record URLs and safe redeploy/seed steps in the README without committing credentials.
-- [ ] After Supabase connectivity is restored, run the updated seed and verify the API returns the 14 public retail directory listings. Confirm they appear as “Menu coming soon” until curated menu data exists; hours are informational and should not be treated as live status.
+- [x] Add operator controls to persist location open/closed status and sort order-ready open locations first in the location list.
+- [x] Fix tester account re-entry so a returning tester can resume an existing student profile by name.
+- [ ] Run the latest `supabase/seed.sql` against the deployed Supabase project and verify all 14 additional public retail listings plus the 115 sourced menu entries for The Coop, SAMBAZON, and Union Street Market. Those three venues should be order-ready; other directory-only venues may still show “Menu coming soon.” Hours remain informational, not live status. The seed is already in `main`; run it now against the project.
 - [ ] Apply the demo-account seed update and verify all three one-click sign-ins (Student, Student 2, Operator) on Render; confirm Student 2 has its own profile/balance.
-- [ ] After Supabase connectivity is restored and the tester signup code is deployed, create a tester account, place a demo order, select that order's location as Operator, and advance the order through the KDS.
+- [ ] After latest `main` is deployed and the seed/migrations are applied, verify new and returning tester sign-in, place a student order, select the same location as Operator, and advance it through the KDS.
 
 **Acceptance:** deployed catalog, filters, modifiers, and inventory state agree with checkout and remain correct after refresh; Jacob owns the deployed Supabase/Render configuration and records the operational handoff.
 
 **Handoff (Milestone 3):**
 - **Infrastructure Blueprint (`render.yaml`):** Infrastructure-as-code configuration defining both the Python FastAPI Web Service (`huskybite-api`) and Vite Static Site (`huskybite-frontend`), automatic secret generation, SPA rewrites, and environment variable bindings.
-- **Database & Migration Runbook (`README.md`):** Complete clean-install sequence (`initial_schema.sql` -> `seed.sql` -> `checkout.sql`), documented idempotent demo reset query, and detailed Render manual setup guide.
+- **Database & Migration Runbook (`README.md`):** Complete clean-install sequence (`initial_schema.sql` -> `seed.sql` -> `checkout.sql`), documented idempotent demo reset query, and detailed Render manual setup guide. The expanded public-menu seed is already merged to `main`; apply it to the deployed project as a final-day task.
 - **Cross-Slice Catalog Integration:**
   - Catalog prices, modifier groups, and options match Vin's server-authoritative checkout calculation (`checkout_service.py` & `checkout_rules.py`).
   - Gated availability properly triggers `ITEM_UNAVAILABLE` across catalog modal, cart, API, and database row locks.
@@ -74,3 +77,5 @@ Own location/menu catalog, dietary filters, availability management, representat
 - **Quality & Verification:**
   - Full backend test suite passing (55/55 tests in pytest).
   - Frontend production build passing with 0 errors and 0 lint warnings.
+
+**Final-day status (Dec 8, 2026; latest fetched main: `b2b66b6`):** The 55-test/build result above is the previous recorded verification. The Dec 1 location-status and tester-resume commits added behavior and tests after that snapshot, so re-run the suite/build before calling the current main verified. Repository changes are merged; the open tasks above are applying the newest seed and verifying the newest deployment.
