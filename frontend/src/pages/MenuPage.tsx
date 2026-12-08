@@ -5,39 +5,34 @@ import type { CartItem, DietaryTag, MenuItem } from '../types';
 import CustomizationModal from '../components/CustomizationModal';
 
 const DIETARY_FILTERS: { label: string; tag: DietaryTag }[] = [
-  { label: '🌱 Vegan', tag: 'vegan' },
-  { label: '🥗 Vegetarian', tag: 'vegetarian' },
-  { label: '🌾 Gluten-Free', tag: 'gluten-free' },
-  { label: '🥛 Dairy-Free', tag: 'dairy-free' },
-  { label: '☪️ Halal', tag: 'halal' },
+  { label: 'Vegan', tag: 'vegan' },
+  { label: 'Vegetarian', tag: 'vegetarian' },
+  { label: 'Gluten-free', tag: 'gluten-free' },
+  { label: 'Dairy-free', tag: 'dairy-free' },
+  { label: 'Halal', tag: 'halal' },
 ];
+
+const MENU_PHOTO = 'https://dining.media.uconn.edu/wp-content/uploads/sites/125/2021/01/MarketCafe-1024x717.jpg';
 
 export default function MenuPage() {
   const { locationId } = useParams<{ locationId: string }>();
   const { locations, fetchMenuForLocation, addToCart, getMenuForLocation } = useDemo();
   const navigate = useNavigate();
-
-  const location = locations.find((l) => l.id === locationId);
-
+  const location = locations.find((item) => item.id === locationId);
   const [search, setSearch] = useState('');
   const [activeTags, setActiveTags] = useState<DietaryTag[]>([]);
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [menuItems, setMenuItems] = useState<MenuItem[]>(() => getMenuForLocation(locationId ?? ''));
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadMenu = useCallback(async () => {
     if (!locationId) return;
     setLoading(true);
     setError(null);
-    try {
-      const items = await fetchMenuForLocation(locationId, activeTags);
-      setMenuItems(items);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to load menu.');
-    } finally {
-      setLoading(false);
-    }
+    try { setMenuItems(await fetchMenuForLocation(locationId, activeTags)); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to load menu.'); }
+    finally { setLoading(false); }
   }, [locationId, activeTags, fetchMenuForLocation]);
 
   useEffect(() => {
@@ -46,219 +41,63 @@ export default function MenuPage() {
       if (!locationId) return;
       try {
         const items = await fetchMenuForLocation(locationId, activeTags);
-        if (!ignore) {
-          setMenuItems(items);
-        }
+        if (!ignore) setMenuItems(items);
       } catch (cause) {
-        if (!ignore) {
-          setError(cause instanceof Error ? cause.message : 'Unable to load menu.');
-        }
+        if (!ignore) setError(cause instanceof Error ? cause.message : 'Unable to load menu.');
       }
     }
     void syncMenu();
-    return () => {
-      ignore = true;
-    };
+    return () => { ignore = true; };
   }, [locationId, activeTags, fetchMenuForLocation]);
 
-  if (!location) {
-    return (
-      <div className="text-center py-20">
-        <div className="text-3xl mb-2">📍</div>
-        <div className="text-gray-600 font-bold text-lg">Location not found.</div>
-        <button
-          onClick={() => navigate('/locations')}
-          className="mt-4 text-blue-700 text-sm hover:underline font-semibold"
-        >
-          ← Return to locations
-        </button>
-      </div>
-    );
-  }
+  if (!location) return <div className="py-20 text-center"><p className="font-bold text-gray-700">Location not found.</p><button type="button" onClick={() => navigate('/locations')} className="mt-3 text-sm font-bold text-blue-800 underline">Return to locations</button></div>;
 
-  const toggleTag = (tag: DietaryTag) => {
-    setActiveTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
-  };
-
+  const toggleTag = (tag: DietaryTag) => setActiveTags((previous) => previous.includes(tag) ? previous.filter((item) => item !== tag) : [...previous, tag]);
+  const query = search.trim().toLowerCase();
   const filtered = menuItems.filter((item) => {
-    const q = search.trim().toLowerCase();
-    const matchesSearch = !q || item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
+    const matchesSearch = !query || item.name.toLowerCase().includes(query) || item.description.toLowerCase().includes(query);
     const matchesTags = activeTags.length === 0 || activeTags.every((tag) => item.dietary_tags.includes(tag));
     return matchesSearch && matchesTags;
   });
-
-  const categories = [...new Set(filtered.map((i) => i.category))];
+  const categories = [...new Set(filtered.map((item) => item.category))];
 
   return (
     <div>
-      {/* Back + Header */}
-      <button onClick={() => navigate('/locations')} className="text-blue-700 text-sm hover:underline mb-4 flex items-center gap-1 font-medium">
-        ← Back to Locations
-      </button>
+      <button type="button" onClick={() => navigate('/locations')} className="mb-3 border-0 bg-transparent p-0 text-xs font-bold text-gray-600 hover:text-blue-950">← All locations</button>
+      <section className="hb-menu-banner" style={{ backgroundImage: `linear-gradient(90deg, rgba(0,14,47,.9), rgba(0,14,47,.25)), url("${MENU_PHOTO}")` }}>
+        <div><p className="hb-eyebrow text-white/75">{location.building} · UConn Dining</p><h1>{location.name}</h1><p>{location.hours} <span aria-hidden="true">·</span> {location.is_open ? 'Open now' : 'Currently closed'}</p></div>
+      </section>
+      <p className="-mt-3 mb-4 text-right text-[9px] text-gray-500">Venue photo: UConn Dining Services</p>
 
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h1 className="text-2xl font-bold text-blue-900">{location.name}</h1>
-          <p className="text-gray-500 text-sm">{location.building} · {location.hours}</p>
-        </div>
-        <span
-          className={`text-xs font-bold px-3 py-1 rounded-full self-start mt-1 ${
-            location.is_open ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
-          }`}
-        >
-          {location.is_open ? 'Open' : 'Closed'}
-        </span>
+      <div className="hb-section-heading"><div><h2>Today’s picks</h2><p>Choose an item to see available customizations.</p></div><span className="text-xs text-gray-500">{filtered.length} items</span></div>
+      <div className="hb-menu-controls">
+        <label htmlFor="menu-search" className="sr-only">Search menu</label>
+        <input id="menu-search" type="search" placeholder="Search by item or ingredient…" value={search} onChange={(event) => setSearch(event.target.value)} className="hb-menu-search" />
+        <button type="button" onClick={() => void loadMenu()} disabled={loading} className="hb-filter-button">{loading ? 'Updating…' : 'Refresh menu'}</button>
+        {DIETARY_FILTERS.map(({ label, tag }) => <button key={tag} type="button" aria-pressed={activeTags.includes(tag)} onClick={() => toggleTag(tag)} className="hb-filter-button">{label}</button>)}
       </div>
 
-      {/* Search & Refresh */}
-      <div className="flex gap-2 mb-3">
-        <input
-          type="text"
-          placeholder="Search menu items..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-        />
-        <button
-          type="button"
-          onClick={() => void loadMenu()}
-          disabled={loading}
-          className="px-3 py-2 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl hover:bg-blue-100 disabled:opacity-60 transition-colors"
-          title="Reload menu from server"
-        >
-          {loading ? '…' : '🔄'}
-        </button>
-      </div>
-
-      {/* Dietary Filter Pills */}
-      <div className="flex gap-2 flex-wrap mb-6">
-        {DIETARY_FILTERS.map(({ label, tag }) => (
-          <button
-            key={tag}
-            type="button"
-            onClick={() => toggleTag(tag)}
-            className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
-              activeTags.includes(tag)
-                ? 'bg-blue-700 text-white border-blue-700'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-blue-400'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Error state */}
-      {error && (
-        <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <div className="font-semibold">Unable to fetch menu from server</div>
-          <p className="mt-1 text-xs text-red-700">{error}</p>
-          <button
-            type="button"
-            onClick={() => void loadMenu()}
-            className="mt-2 text-xs font-semibold text-red-900 underline"
-          >
-            Retry
-          </button>
+      {error && <div role="alert" className="hb-alert mb-4">Could not refresh the menu: {error} <button type="button" onClick={() => void loadMenu()} className="ml-2 font-bold underline">Retry</button></div>}
+      {loading && menuItems.length === 0 ? <p className="py-12 text-center text-sm text-gray-500">Loading menu…</p> : categories.length === 0 ? (
+        <div className="border border-dashed border-gray-300 bg-white px-6 py-14 text-center"><p className="font-bold text-gray-800">No items found.</p><p className="mt-1 text-sm text-gray-500">Try another search or clear your filters.</p><button type="button" onClick={() => { setSearch(''); setActiveTags([]); }} className="mt-3 text-xs font-bold text-blue-900 underline">Clear filters</button></div>
+      ) : categories.map((category) => <section key={category}>
+        <h2 className="hb-menu-category">{category}</h2>
+        <div className="hb-menu-grid">
+          {filtered.filter((item) => item.category === category).map((item) => <MenuItemCard key={item.id} item={item} onSelect={() => setSelectedItem(item)} />)}
         </div>
-      )}
+      </section>)}
 
-      {/* Loading state */}
-      {loading && menuItems.length === 0 ? (
-        <div className="py-20 text-center text-gray-500 animate-pulse">
-          <div className="text-3xl mb-2">🍽️</div>
-          <div className="font-semibold text-sm">Loading menu items…</div>
-        </div>
-      ) : categories.length === 0 ? (
-        /* Empty states */
-        <div className="text-center py-20 text-gray-400">
-          <div className="text-3xl mb-2">🔍</div>
-          <div className="font-semibold text-gray-600">No items match your criteria.</div>
-          <p className="text-xs text-gray-400 mt-1">
-            {search || activeTags.length > 0 ? 'Try clearing your search or filters.' : 'Check back later for menu updates.'}
-          </p>
-          {(search || activeTags.length > 0) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setActiveTags([]);
-              }}
-              className="mt-3 text-xs font-semibold text-blue-700 underline"
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
-      ) : (
-        /* Menu by Category */
-        categories.map((category) => (
-          <div key={category} className="mb-8">
-            <h2 className="text-lg font-bold text-gray-700 mb-3 pb-1 border-b border-gray-100">{category}</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {filtered
-                .filter((item) => item.category === category)
-                .map((item) => (
-                  <MenuItemCard key={item.id} item={item} onSelect={() => setSelectedItem(item)} />
-                ))}
-            </div>
-          </div>
-        ))
-      )}
-
-      {selectedItem && (
-        <CustomizationModal
-          item={selectedItem}
-          onClose={() => setSelectedItem(null)}
-          onAddToCart={(cartItem: CartItem) => {
-            const result = addToCart(cartItem);
-            if (result.ok) setSelectedItem(null);
-            return result;
-          }}
-        />
-      )}
+      <p className="mt-5 text-[10px] leading-relaxed text-gray-500">Menu descriptions and dietary labels are demo information, not official ingredient or allergen guidance. Confirm details with the venue.</p>
+      {selectedItem && <CustomizationModal item={selectedItem} onClose={() => setSelectedItem(null)} onAddToCart={(cartItem: CartItem) => { const result = addToCart(cartItem); if (result.ok) setSelectedItem(null); return result; }} />}
     </div>
   );
 }
 
 function MenuItemCard({ item, onSelect }: { item: MenuItem; onSelect: () => void }) {
-  const tagColors: Record<string, string> = {
-    vegan: 'bg-green-50 text-green-700',
-    vegetarian: 'bg-lime-50 text-lime-700',
-    'gluten-free': 'bg-yellow-50 text-yellow-700',
-    'dairy-free': 'bg-sky-50 text-sky-700',
-    halal: 'bg-purple-50 text-purple-700',
-  };
-
-  return (
-    <div
-      className={`bg-white rounded-2xl border-2 p-4 transition-all ${
-        item.is_available
-          ? 'border-gray-100 hover:border-blue-300 hover:shadow-sm cursor-pointer'
-          : 'border-gray-100 opacity-50 cursor-not-allowed'
-      }`}
-      onClick={() => item.is_available && onSelect()}
-    >
-      <div className="flex justify-between items-start mb-1">
-        <div className="font-semibold text-gray-900 text-sm">{item.name}</div>
-        <div className="font-bold text-blue-800 text-sm ml-2 shrink-0">${item.base_price.toFixed(2)}</div>
-      </div>
-      <p className="text-xs text-gray-500 mb-3 line-clamp-2">{item.description}</p>
-
-      <div className="flex gap-1 flex-wrap">
-        {item.dietary_tags.map((tag) => (
-          <span key={tag} className={`text-xs px-2 py-0.5 rounded-full font-medium ${tagColors[tag] || 'bg-gray-100 text-gray-600'}`}>
-            {tag}
-          </span>
-        ))}
-        {!item.is_available && (
-          <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-50 text-red-600 ml-auto">Sold Out</span>
-        )}
-      </div>
-
-      {item.is_available && (
-        <div className="mt-3 text-xs text-blue-600 font-semibold">Tap to customize & add →</div>
-      )}
-    </div>
-  );
+  return <button type="button" disabled={!item.is_available} onClick={onSelect} className="hb-menu-item">
+    <span className="hb-menu-item-top"><span className="hb-menu-item-name">{item.name}</span><span className="hb-menu-item-price">${item.base_price.toFixed(2)}</span></span>
+    <span className="hb-menu-item-description">{item.description}</span>
+    <span className="hb-menu-item-tags">{item.dietary_tags.map((tag) => <span key={tag} className="hb-menu-item-tag">{tag.replace('-', ' ')}</span>)}{!item.is_available && <span className="hb-menu-item-tag">Sold out</span>}</span>
+    {item.is_available && <span className="hb-menu-item-cta">Customize item&nbsp; →</span>}
+  </button>;
 }

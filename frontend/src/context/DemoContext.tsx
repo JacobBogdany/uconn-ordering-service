@@ -285,24 +285,6 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     }
   }, [demoAuth]);
 
-  // Operator cancellations and refunds can happen in another session/browser.
-  // Refresh the signed-in student's balance when they return and periodically
-  // while the app is open so the displayed HuskyBucks reflect the database.
-  useEffect(() => {
-    if (!studentId) return;
-    const syncBalance = () => {
-      if (!document.hidden) void refreshBalance();
-    };
-    window.addEventListener('focus', syncBalance);
-    document.addEventListener('visibilitychange', syncBalance);
-    const timer = window.setInterval(syncBalance, 15000);
-    return () => {
-      window.removeEventListener('focus', syncBalance);
-      document.removeEventListener('visibilitychange', syncBalance);
-      window.clearInterval(timer);
-    };
-  }, [studentId, refreshBalance]);
-
   useEffect(() => {
     if (!demoAuth || demoAuth.role !== 'student') {
       orderHistoryRequestRef.current += 1;
@@ -495,6 +477,24 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       // Keep whatever balance is showing if the API is briefly unreachable.
     }
   }, [accessToken, studentId]);
+
+  // Operator cancellations and refunds can happen in another session/browser.
+  // Refresh the signed-in student's balance when they return and periodically
+  // while the app is open so the displayed HuskyBucks reflect the database.
+  useEffect(() => {
+    if (!studentId) return;
+    const syncBalance = () => {
+      if (!document.hidden) void refreshBalance();
+    };
+    window.addEventListener('focus', syncBalance);
+    document.addEventListener('visibilitychange', syncBalance);
+    const timer = window.setInterval(syncBalance, 15000);
+    return () => {
+      window.removeEventListener('focus', syncBalance);
+      document.removeEventListener('visibilitychange', syncBalance);
+      window.clearInterval(timer);
+    };
+  }, [studentId, refreshBalance]);
 
   useEffect(() => {
     let ignore = false;
