@@ -3,6 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useDemo } from '../context/DemoContext';
 import type { PresetDemoPersona } from '../types';
 
+const DEMO_OPTIONS: { persona: PresetDemoPersona; mark: string; title: string; detail: string; action: string }[] = [
+  { persona: 'student', mark: 'S', title: 'Student account', detail: 'Browse menus, customize an order, and follow pickup progress.', action: 'Enter student view' },
+  { persona: 'student2', mark: '2', title: 'Second student', detail: 'A separate account with its own demo balance and order history.', action: 'Enter second student' },
+  { persona: 'operator', mark: 'O', title: 'Operator view', detail: 'Choose a venue, manage incoming orders, and update availability.', action: 'Enter operator view' },
+];
+
 export default function DemoLoginPage() {
   const { loginAsPersona, createTesterAccount } = useDemo();
   const navigate = useNavigate();
@@ -39,100 +45,44 @@ export default function DemoLoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-blue-950 via-blue-900 to-slate-50 px-4 py-12 sm:py-20">
-      <section className="mx-auto max-w-3xl">
-        <div className="mb-10 text-center text-white">
-          <div className="mb-3 text-5xl" aria-hidden="true">🐾</div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-200">UConn Campus Dining</p>
-          <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">Welcome to HuskyBite</h1>
-          <p className="mx-auto mt-4 max-w-xl text-blue-100">
-            Choose a demo account to explore the student ordering experience or the dining operator workspace.
-          </p>
+    <main className="hb-login">
+      <aside className="hb-login-photo" aria-label="UConn campus dining café">
+        <div className="hb-login-photo-copy">
+          <p className="hb-photo-credit"><a href="https://dining.uconn.edu/uc-cafes/" target="_blank" rel="noreferrer">UConn Dining Services · campus cafés</a></p>
+          <h1>Good food.<br />Between everything.</h1>
+          <p>Find a campus favorite, make it yours, and pick it up when it fits your day.</p>
         </div>
+      </aside>
+      <section className="hb-login-panel">
+        <div className="hb-login-content">
+          <p className="hb-login-kicker">University of Connecticut · Storrs</p>
+          <h2 className="hb-login-title">Welcome to HuskyBite</h2>
+          <p className="hb-login-lede">Choose a demo view to explore ordering and pickup around campus.</p>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => void enterDemo('student')}
-            disabled={pendingPersona !== null || isCreatingTester}
-            className="group rounded-3xl border border-white/70 bg-white p-6 text-left shadow-xl transition hover:-translate-y-1 hover:shadow-2xl disabled:cursor-wait disabled:opacity-70 sm:p-8"
-          >
-            <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-2xl" aria-hidden="true">🎓</span>
-            <span className="block text-xl font-bold text-blue-950">Log in as Student</span>
-            <span className="mt-2 block text-sm leading-6 text-slate-600">Browse campus menus, customize an order, and follow it to pickup.</span>
-            <span className="mt-6 inline-flex rounded-full bg-blue-800 px-4 py-2 text-sm font-semibold text-white group-hover:bg-blue-900">
-              {pendingPersona === 'student' ? 'Signing in…' : 'Open student view'}
-            </span>
-          </button>
+          <div className="hb-login-options">
+            {DEMO_OPTIONS.map(({ persona, mark, title, detail, action }) => (
+              <button key={persona} type="button" onClick={() => void enterDemo(persona)} disabled={pendingPersona !== null || isCreatingTester} className="hb-login-option">
+                <span className="hb-login-icon" aria-hidden="true">{mark}</span>
+                <span className="hb-login-option-label">{title}</span>
+                <span className="hb-login-option-description">{detail}</span>
+                <span className="hb-login-option-action">{pendingPersona === persona ? 'Opening view…' : action} →</span>
+              </button>
+            ))}
+          </div>
 
-          <button
-            type="button"
-            onClick={() => void enterDemo('student2')}
-            disabled={pendingPersona !== null || isCreatingTester}
-            className="group rounded-3xl border border-white/70 bg-white p-6 text-left shadow-xl transition hover:-translate-y-1 hover:shadow-2xl disabled:cursor-wait disabled:opacity-70 sm:p-8"
-          >
-            <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-2xl" aria-hidden="true">🧑‍🎓</span>
-            <span className="block text-xl font-bold text-blue-950">Log in as Student 2</span>
-            <span className="mt-2 block text-sm leading-6 text-slate-600">A separate student account with its own demo profile and balance.</span>
-            <span className="mt-6 inline-flex rounded-full bg-violet-700 px-4 py-2 text-sm font-semibold text-white group-hover:bg-violet-800">
-              {pendingPersona === 'student2' ? 'Signing in…' : 'Open second student view'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void enterDemo('operator')}
-            disabled={pendingPersona !== null || isCreatingTester}
-            className="group rounded-3xl border border-white/70 bg-white p-6 text-left shadow-xl transition hover:-translate-y-1 hover:shadow-2xl disabled:cursor-wait disabled:opacity-70 sm:p-8"
-          >
-            <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-2xl" aria-hidden="true">🍽️</span>
-            <span className="block text-xl font-bold text-blue-950">Log in as Operator</span>
-            <span className="mt-2 block text-sm leading-6 text-slate-600">Manage incoming orders and update item availability for a venue.</span>
-            <span className="mt-6 inline-flex rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 group-hover:bg-amber-400">
-              {pendingPersona === 'operator' ? 'Signing in…' : 'Open operator view'}
-            </span>
-          </button>
-        </div>
-
-        <form onSubmit={(event) => void createTester(event)} className="mx-auto mt-6 max-w-2xl rounded-3xl border border-white/70 bg-white p-6 shadow-xl sm:p-8">
-          <div className="flex items-start gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-2xl" aria-hidden="true">✨</span>
-            <div>
-              <h2 className="text-xl font-bold text-blue-950">Create or resume a tester account</h2>
-              <p className="mt-1 text-sm leading-6 text-slate-600">Enter a name to create a student profile, or enter an existing name to sign back into that account. No email or password needed.</p>
+          <form onSubmit={(event) => void createTester(event)} className="hb-tester-panel">
+            <h2>Try it with your own name</h2>
+            <p>Create a demo student account or resume one by entering the same name. No email or password required.</p>
+            <label htmlFor="tester-name" className="sr-only">Name shown on orders</label>
+            <div className="hb-tester-form">
+              <input id="tester-name" value={testerName} onChange={(event) => setTesterName(event.target.value)} minLength={2} maxLength={60} autoComplete="name" required placeholder="Name shown on your orders" disabled={isCreatingTester || pendingPersona !== null} />
+              <button type="submit" className="hb-button-navy" disabled={isCreatingTester || pendingPersona !== null || testerName.trim().length < 2}>{isCreatingTester ? 'Starting…' : 'Start ordering'}</button>
             </div>
-          </div>
-          <label htmlFor="tester-name" className="mt-5 block text-sm font-semibold text-slate-700">Name shown on your orders</label>
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-            <input
-              id="tester-name"
-              value={testerName}
-              onChange={(event) => setTesterName(event.target.value)}
-              minLength={2}
-              maxLength={60}
-              autoComplete="name"
-              required
-              className="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-              placeholder="e.g. Alex Husky"
-              disabled={isCreatingTester || pendingPersona !== null}
-            />
-            <button
-              type="submit"
-              disabled={isCreatingTester || pendingPersona !== null || testerName.trim().length < 2}
-              className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60"
-            >
-              {isCreatingTester ? 'Creating account…' : 'Create and start ordering'}
-            </button>
-          </div>
-        </form>
+          </form>
 
-        {error && (
-          <div role="alert" className="mx-auto mt-6 max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            {error}
-          </div>
-        )}
-
-        <p className="mt-8 text-center text-xs text-blue-100">Demo access only · No real campus payments are processed</p>
+          {error && <div role="alert" className="hb-alert mt-4">{error}</div>}
+          <p className="hb-login-footnote">Demo access only. HuskyBucks and orders in this project are simulated and are not connected to real campus payments.</p>
+        </div>
       </section>
     </main>
   );

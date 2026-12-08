@@ -1,109 +1,67 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { useDemo } from '../context/DemoContext';
 import CartDrawer from './CartDrawer';
 import StudentSettingsPanel from './StudentSettingsPanel';
-import { useState } from 'react';
 
 export default function Layout() {
   const { viewRole, demoAuth, logoutDemo, session, cart, orders } = useDemo();
   const [cartOpen, setCartOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const navigate = useNavigate();
-
-  const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
-  const activeOrder = orders.find((o) => o.status === 'RECEIVED' || o.status === 'PREPPING' || o.status === 'READY');
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const activeOrder = orders.find((order) => ['RECEIVED', 'PREPPING', 'READY'].includes(order.status));
+  const navClass = ({ isActive }: { isActive: boolean }) => `hb-nav-link${isActive ? ' is-active' : ''}`;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Role Switcher Banner */}
-      <div className="bg-blue-900 text-white text-center text-xs sm:text-sm py-1.5 px-3 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
-        <span className="font-medium">🎓 Demo Mode</span>
-        <span className="text-blue-100">Signed in as {demoAuth?.display_name ?? (viewRole === 'staff' ? 'Operator' : 'Student')}</span>
-        <button
-          type="button"
-          onClick={() => { logoutDemo(); navigate('/login'); }}
-          className="rounded-full border border-blue-300 px-3 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-white"
-        >
-          Switch demo role
-        </button>
+    <div className="hb-shell flex flex-col">
+      <div className="hb-demo-strip">
+        <span>HuskyBite demo</span><span aria-hidden="true">·</span>
+        <span>Signed in as {demoAuth?.display_name ?? (viewRole === 'staff' ? 'Operator' : 'Student')}</span>
+        <button type="button" onClick={() => { logoutDemo(); navigate('/login'); }}>Switch demo account</button>
       </div>
 
-      {/* Header */}
-      <header className="bg-white shadow-sm sticky top-0 z-30">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/locations" className="flex items-center gap-2 no-underline" aria-label="HuskyBite Home">
-            <span className="text-2xl" aria-hidden="true">🐾</span>
-            <div>
-              <div className="font-bold text-blue-900 text-lg leading-none">HuskyBite</div>
-              <div className="text-xs text-gray-500 leading-none">UConn Campus Dining</div>
-            </div>
+      <header className="hb-header">
+        <div className="hb-header-inner">
+          <Link to={viewRole === 'staff' ? '/staff/kds' : '/locations'} className="hb-brand" aria-label="HuskyBite home">
+            <span className="hb-brand-mark" aria-hidden="true">H</span>
+            <span><span className="hb-brand-name block">HuskyBite</span><span className="hb-brand-subtitle block">UConn campus dining</span></span>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {viewRole === 'student' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  aria-label={`Settings, HuskyBucks balance $${session.huskybucks_balance.toFixed(2)}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50"
-                >
-                  <span aria-hidden="true">⚙️</span><span className="hidden sm:inline">Settings</span>
-                  <span className="text-green-700">${session.huskybucks_balance.toFixed(2)}</span>
-                </button>
+          <nav className="hb-nav" aria-label={viewRole === 'staff' ? 'Operator navigation' : 'Student navigation'}>
+            {viewRole === 'student' ? <>
+              <NavLink to="/locations" className={navClass}>Locations</NavLink>
+              <NavLink to="/orders/history" className={navClass}>Order history</NavLink>
+            </> : <>
+              <NavLink to="/staff/kds" className={navClass}>Order queue</NavLink>
+              <NavLink to="/staff/history" className={navClass}>Order history</NavLink>
+              <NavLink to="/staff/inventory" className={navClass}>Menu availability</NavLink>
+            </>}
+          </nav>
 
-                {activeOrder && (
-                  <button
-                    onClick={() => navigate(`/order/${activeOrder.order_id}`)}
-                    className="flex items-center gap-1.5 bg-orange-100 text-orange-700 text-xs font-semibold px-3 py-1.5 rounded-full hover:bg-orange-200 transition-colors"
-                  >
-                    <span className="animate-pulse">●</span> Track Order
-                  </button>
-                )}
-
-                <button
-                  onClick={() => setCartOpen(true)}
-                  className="relative flex items-center gap-1.5 bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-full hover:bg-blue-800 transition-colors"
-                >
-                  🛒 Cart
-                  {cartCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
-                      {cartCount}
-                    </span>
-                  )}
-                </button>
-              </>
-            )}
-
-            {viewRole === 'staff' && (
-              <div className="flex gap-2">
-                <Link
-                  to="/staff/kds"
-                  className="text-sm font-medium text-blue-700 hover:underline"
-                >
-                  KDS Queue
-                </Link>
-                <span className="text-gray-300">|</span>
-                <Link
-                  to="/staff/inventory"
-                  className="text-sm font-medium text-blue-700 hover:underline"
-                >
-                  Inventory
-                </Link>
-                <span className="text-gray-300">|</span>
-                <Link to="/staff/history" className="text-sm font-medium text-blue-700 hover:underline">Order History</Link>
-              </div>
-            )}
+          <div className="hb-header-actions">
+            {viewRole === 'student' ? <>
+              <button type="button" onClick={() => setSettingsOpen(true)} className="hb-header-pill" aria-label={`Settings, HuskyBucks $${session.huskybucks_balance.toFixed(2)}`}>
+                <span>HuskyBucks</span><strong>${session.huskybucks_balance.toFixed(2)}</strong>
+              </button>
+              {activeOrder && <button type="button" onClick={() => navigate(`/order/${activeOrder.order_id}`)} className="hb-header-pill">Track order</button>}
+              <button type="button" onClick={() => setCartOpen(true)} className="hb-header-pill hb-header-primary">
+                Cart{cartCount > 0 && <span aria-label={`${cartCount} items`}>({cartCount})</span>}
+              </button>
+            </> : <span className="hb-header-pill">Operator workspace</span>}
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-6">
-        <Outlet />
-      </main>
+      <main className="hb-main"><Outlet /></main>
 
-      {/* Cart Drawer */}
+      <footer className="hb-footer">
+        <div className="hb-footer-inner">
+          <span><strong>HuskyBite</strong> · A campus pickup ordering demo</span>
+          <span>UConn Dining Services venue photography · Demo menus and payments</span>
+        </div>
+      </footer>
+
       {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
       {settingsOpen && <StudentSettingsPanel onClose={() => setSettingsOpen(false)} />}
     </div>

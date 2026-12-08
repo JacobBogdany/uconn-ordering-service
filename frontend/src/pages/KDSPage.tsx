@@ -22,22 +22,20 @@ function timeElapsed(createdAt: string): string {
 
 function OrderCard({ order, onAdvance, onCancel, busy }: { order: Order; onAdvance: () => void; onCancel: () => void; busy: boolean }) {
   const action: Partial<Record<OrderStatus, string>> = { RECEIVED: 'Start Prepping', PREPPING: 'Mark Ready', READY: 'Complete / Hand Off' };
-  const colors: Partial<Record<OrderStatus, string>> = { RECEIVED: 'bg-blue-50 border-blue-200', PREPPING: 'bg-orange-50 border-orange-200', READY: 'bg-green-50 border-green-200' };
-  const buttons: Partial<Record<OrderStatus, string>> = { RECEIVED: 'bg-blue-700 hover:bg-blue-800', PREPPING: 'bg-orange-500 hover:bg-orange-600', READY: 'bg-green-600 hover:bg-green-700' };
   return (
-    <div className={`rounded-xl border-2 p-4 shadow-sm ${colors[order.status] ?? 'bg-gray-50'}`}>
-      <div className="mb-2 flex items-start justify-between"><div><div className="text-xl font-black text-blue-900">{order.pickup_code}</div><div className="text-xs text-gray-500">{order.customer_name ?? 'Student'}</div></div><div className="text-right text-xs text-gray-400"><div>🕐 {timeElapsed(order.created_at)}</div><div className="mt-0.5">{order.location_name}</div></div></div>
-      <div className="mb-3 space-y-1">{order.items.map((item) => <div key={item.id} className="text-sm"><span className="font-semibold">{item.quantity}× {item.item_name}</span>{item.selected_options.length > 0 && <div className="ml-3 text-xs text-gray-500">{item.selected_options.map((option) => option.name).join(' · ')}</div>}{item.notes && <div className="ml-3 text-xs italic text-orange-600">⚠️ {item.notes}</div>}</div>)}</div>
+    <article className="hb-kds-card">
+      <div className="mb-3 flex items-start justify-between gap-3"><div><div className="hb-kds-code">{order.pickup_code}</div><div className="mt-1 text-xs font-semibold text-gray-700">{order.customer_name ?? 'Student'}</div></div><div className="hb-kds-meta text-right"><div>{timeElapsed(order.created_at)}</div><div className="mt-1">{order.location_name}</div></div></div>
+      <div className="mb-3">{order.items.map((item) => <div key={item.id} className="hb-kds-line"><span className="font-bold">{item.quantity}× {item.item_name}</span>{item.selected_options.length > 0 && <div className="mt-1 text-[10px] text-gray-500">{item.selected_options.map((option) => option.name).join(' · ')}</div>}{item.notes && <div className="mt-1 text-[10px] text-gray-700"><strong>Note:</strong> {item.notes}</div>}</div>)}</div>
       {action[order.status] && <div className="flex flex-col gap-2">
-        <button disabled={busy} onClick={onAdvance} className={`w-full rounded-xl py-2.5 text-sm font-bold text-white disabled:opacity-60 transition-colors ${buttons[order.status]}`}>{busy ? 'Updating…' : action[order.status]}</button>
-        {order.status === 'RECEIVED' && <button disabled={busy} onClick={onCancel} className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60">Cancel pending order</button>}
+        <button disabled={busy} onClick={onAdvance} className="hb-kds-action disabled:opacity-60">{busy ? 'Updating…' : action[order.status]}</button>
+        {order.status === 'RECEIVED' && <button disabled={busy} onClick={onCancel} className="hb-kds-cancel disabled:opacity-60">Cancel pending order</button>}
       </div>}
-    </div>
+    </article>
   );
 }
 
 function Column({ title, color, orders, busyIds, onAdvance, onCancel }: { title: string; color: string; orders: Order[]; busyIds: Set<string>; onAdvance: (orderId: string) => void; onCancel: (orderId: string) => void }) {
-  return <div className="flex min-w-0 flex-col gap-3"><div className={`flex items-center gap-2 border-b-2 pb-2 ${color}`}><span className="font-bold text-gray-700">{title}</span><span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">{orders.length}</span></div>{orders.length ? orders.map((order) => <OrderCard key={order.order_id} order={order} busy={busyIds.has(order.order_id)} onAdvance={() => onAdvance(order.order_id)} onCancel={() => onCancel(order.order_id)} />) : <div className="py-8 text-center text-sm text-gray-300">No orders</div>}</div>;
+  return <section className={`hb-kds-column ${color}`}><div className="hb-kds-column-heading"><span>{title}</span><span className="hb-kds-count">{orders.length}</span></div>{orders.length ? orders.map((order) => <OrderCard key={order.order_id} order={order} busy={busyIds.has(order.order_id)} onAdvance={() => onAdvance(order.order_id)} onCancel={() => onCancel(order.order_id)} />) : <p className="py-7 text-center text-xs text-gray-500">Nothing in this stage</p>}</section>;
 }
 
 export default function KDSPage() {
@@ -239,28 +237,26 @@ export default function KDSPage() {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-blue-900">Kitchen Display System</h1>
-          <p className="text-sm text-gray-500">
-            Live order queue · Auto-refreshes every 5s · Last updated {lastRefreshedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-          </p>
+          <p className="hb-eyebrow">Operator workspace</p>
+          <h1 className="hb-page-title">Order queue</h1>
+          <p className="hb-page-description">Updates every 5 seconds · Last checked {lastRefreshedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void loadQueue(true)}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 active:bg-gray-100 disabled:opacity-50"
+            className="hb-header-pill disabled:opacity-50"
             aria-label="Refresh orders"
           >
-            <span className={`inline-block ${isRefreshing ? 'animate-spin' : ''}`}>🔄</span>
-            <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
+            <span>{isRefreshing ? 'Updating…' : 'Refresh queue'}</span>
           </button>
           <label className="sr-only" htmlFor="operator-location">Choose operating location</label>
           <select
             id="operator-location"
             value={locationFilter}
             onChange={(event) => setLocationFilter(event.target.value)}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium shadow-sm"
+            className="hb-header-pill"
           >
             {!locationFilter && <option value="">Choose a location</option>}
             {locations.filter((location) => location.ordering_ready).map((location) => (
@@ -272,19 +268,17 @@ export default function KDSPage() {
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{notice}</p>}
       {!locationFilter ? (
-        <div className="py-24 text-center text-gray-400">
-          <div className="mb-4 text-6xl">📍</div>
-          <div className="text-lg font-semibold">No order-ready locations</div>
-          <div className="mt-1 text-sm">Choose a location after its menu is configured.</div>
+        <div className="hb-empty-panel">
+          <h2>No order-ready locations</h2>
+          <p>Choose a location after its menu is configured.</p>
         </div>
       ) : queue.length === 0 ? (
-        <div className="py-24 text-center text-gray-400">
-          <div className="mb-4 text-6xl">🍳</div>
-          <div className="text-lg font-semibold">No active orders</div>
-          <div className="mt-1 text-sm">Orders appear here immediately after checkout.</div>
+        <div className="hb-empty-panel">
+          <h2>No active orders</h2>
+          <p>New orders for this location will appear here.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="hb-kds-board">
           <Column title="New Orders" orders={received} color="border-blue-400" busyIds={busyIds} onAdvance={advance} onCancel={cancelPending} />
           <Column title="In Preparation" orders={prepping} color="border-orange-400" busyIds={busyIds} onAdvance={advance} onCancel={cancelPending} />
           <Column title="Ready for Pickup" orders={ready} color="border-green-500" busyIds={busyIds} onAdvance={advance} onCancel={cancelPending} />

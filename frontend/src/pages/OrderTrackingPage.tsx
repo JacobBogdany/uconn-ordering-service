@@ -4,10 +4,10 @@ import { useDemo } from '../context/DemoContext';
 import type { Order, OrderStatus } from '../types';
 
 const STEPS: { status: OrderStatus; label: string; icon: string }[] = [
-  { status: 'RECEIVED', label: 'Order Received', icon: '📋' },
-  { status: 'PREPPING', label: 'Being Prepared', icon: '👨‍🍳' },
-  { status: 'READY', label: 'Ready for Pickup', icon: '✅' },
-  { status: 'COMPLETED', label: 'Picked Up', icon: '🎉' },
+  { status: 'RECEIVED', label: 'Received', icon: '1' },
+  { status: 'PREPPING', label: 'Preparing', icon: '2' },
+  { status: 'READY', label: 'Ready', icon: '3' },
+  { status: 'COMPLETED', label: 'Picked up', icon: '4' },
 ];
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 
@@ -91,7 +91,7 @@ export default function OrderTrackingPage() {
   const isCancelled = order.status === 'CANCELLED';
 
   return (
-    <div className="max-w-md mx-auto">
+    <div className="max-w-3xl mx-auto">
       <div className="mb-4 flex items-center justify-between">
         <button
           onClick={() => navigate('/locations')}
@@ -113,18 +113,18 @@ export default function OrderTrackingPage() {
 
       {error && <p role="status" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Could not refresh order status. Showing the last available update.</p>}
       {/* Pickup Code Banner */}
-      <div className={`rounded-2xl p-6 mb-6 text-center ${isCancelled ? 'bg-red-50 border-2 border-red-200' : 'bg-blue-700 text-white'}`}>
-        <div className={`text-sm font-medium mb-1 ${isCancelled ? 'text-red-600' : 'text-blue-200'}`}>
+      <div className={`hb-tracking-banner ${isCancelled ? 'is-cancelled' : ''}`}>
+        <div className="text-[10px] font-bold uppercase tracking-[.15em] opacity-75">
           {isCancelled ? 'ORDER CANCELLED' : 'Your Pickup Code'}
         </div>
-        <div className={`text-5xl font-black tracking-wider mb-2 ${isCancelled ? 'text-red-400 line-through' : ''}`}>
+        <div className={`hb-tracking-code ${isCancelled ? 'line-through' : ''}`}>
           {order.pickup_code}
         </div>
-        <div className={`text-sm ${isCancelled ? 'text-red-500' : 'text-blue-200'}`}>
+        <div className="text-sm opacity-80">
           {order.location_name}
         </div>
         {!isCancelled && order.status !== 'COMPLETED' && (
-          <div className="text-xs text-blue-200 mt-1">
+          <div className="mt-2 text-xs opacity-75">
             Est. ready by {formatTime(estimateReadyAt(order))}
           </div>
         )}
@@ -132,12 +132,12 @@ export default function OrderTrackingPage() {
 
       {/* Progress Tracker */}
       {!isCancelled && (
-        <div className="bg-white rounded-2xl p-5 mb-4 shadow-sm">
+        <div className="hb-tracking-progress mb-4">
           <div className="relative flex justify-between">
             {/* Progress bar */}
             <div className="absolute top-5 left-0 right-0 h-0.5 bg-gray-100 mx-8">
               <div
-                className="h-full bg-blue-600 transition-all duration-700"
+                className="h-full bg-[#000e2f] transition-all duration-700"
                 style={{ width: `${Math.min(100, (stepIdx / (STEPS.length - 1)) * 100)}%` }}
               />
             </div>
@@ -148,11 +148,7 @@ export default function OrderTrackingPage() {
               return (
                 <div key={step.status} className="flex flex-col items-center gap-1 z-10">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center text-lg transition-all duration-500 ${
-                      done
-                        ? 'bg-blue-700 shadow-lg shadow-blue-200'
-                        : 'bg-gray-100'
-                    } ${active ? 'ring-4 ring-blue-200' : ''}`}
+                    className={`hb-tracking-step ${done ? 'done' : ''} ${active ? 'ring-4 ring-gray-200' : ''}`}
                   >
                     {step.icon}
                   </div>
@@ -167,8 +163,8 @@ export default function OrderTrackingPage() {
       )}
 
       {/* Order Summary */}
-      <div className="bg-white rounded-2xl p-5 mb-4 shadow-sm">
-        <div className="font-semibold text-gray-800 mb-3">Order Summary</div>
+      <div className="mb-4 border border-gray-200 bg-white p-5">
+        <div className="mb-3 font-bold text-[#000e2f]">Order summary</div>
         <div className="space-y-2">
           {order.items.map((item, i) => (
             <div key={i} className="flex justify-between text-sm">

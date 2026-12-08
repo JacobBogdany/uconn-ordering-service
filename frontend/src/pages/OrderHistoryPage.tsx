@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useDemo } from '../context/DemoContext';
 import type { OrderStatus } from '../types';
 
@@ -31,18 +31,18 @@ export default function OrderHistoryPage() {
   }, [refreshOrderHistory, refreshBalance]);
 
   return (
-    <section className="mx-auto max-w-2xl">
-      <div className="mb-5 flex items-center justify-between gap-3">
+    <section className="mx-auto max-w-4xl">
+      <div className="mb-6 flex items-end justify-between gap-3">
         <div>
-          <Link to="/locations" className="text-sm font-semibold text-blue-700 hover:underline">← Back to dining</Link>
-          <h1 className="mt-2 text-2xl font-black text-blue-950">Order history</h1>
-          <p className="mt-1 text-sm text-gray-500">Your orders for this student account.</p>
+          <p className="hb-eyebrow">Your account</p>
+          <h1 className="hb-page-title">Order history</h1>
+          <p className="hb-page-description">Past pickups and current orders placed from this student account.</p>
         </div>
         <button
           type="button"
           onClick={() => void refreshOrderHistory()}
           disabled={orderHistoryLoading}
-          className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50"
+          className="hb-header-pill disabled:opacity-50"
         >
           {orderHistoryLoading ? 'Refreshing…' : 'Refresh'}
         </button>
@@ -55,7 +55,7 @@ export default function OrderHistoryPage() {
       {orderHistoryLoading && orders.length === 0 ? (
         <p className="py-12 text-center text-gray-500">Loading your orders…</p>
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
+        <div className="hb-empty-panel">
           <p className="font-semibold text-gray-800">No orders yet</p>
           <p className="mt-1 text-sm text-gray-500">Orders you place will appear here.</p>
           <button onClick={() => navigate('/locations')} className="mt-4 text-sm font-semibold text-blue-700 hover:underline">Browse locations</button>
@@ -63,16 +63,16 @@ export default function OrderHistoryPage() {
       ) : (
         <div className="space-y-3">
           {orders.map((order) => (
-            <article key={order.order_id} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <article key={order.order_id} className="hb-history-card">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="text-lg font-black text-blue-900">{order.pickup_code}</div>
-                  <div className="text-sm font-semibold text-gray-800">{order.location_name}</div>
+                  <div className="text-lg font-black text-[#000e2f]">{order.pickup_code}</div>
+                  <div className="mt-1 text-sm font-bold text-gray-800">{order.location_name}</div>
                   <time className="text-xs text-gray-500" dateTime={order.created_at}>{formatDate(order.created_at)}</time>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-semibold text-gray-800">{STATUS_LABEL[order.status]}</div>
-                  <div className="mt-1 font-bold text-blue-900">${order.total_amount.toFixed(2)}</div>
+                  <span className={`hb-history-status ${order.status === 'CANCELLED' ? 'cancelled' : ''}`}>{STATUS_LABEL[order.status]}</span>
+                  <div className="mt-2 font-bold text-[#000e2f]">${order.total_amount.toFixed(2)}</div>
                 </div>
               </div>
               <p className="mt-3 text-sm text-gray-600">
@@ -81,7 +81,7 @@ export default function OrderHistoryPage() {
               <button
                 type="button"
                 onClick={() => navigate(`/order/${order.order_id}`)}
-                className="mt-3 text-sm font-semibold text-blue-700 hover:underline"
+                className="mt-3 border-0 bg-transparent p-0 text-xs font-bold text-[#000e2f] hover:underline"
               >
                 View order details →
               </button>
