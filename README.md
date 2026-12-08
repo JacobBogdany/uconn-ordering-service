@@ -70,6 +70,7 @@ In the **Supabase SQL Editor**, execute the migration and seed files in this exa
    - Creates `profiles`, `locations`, `menu_items`, `modifier_groups`, `modifier_options`, `orders`, and `order_items` tables with RLS and trigger functions.
 2. **Catalog & Identity Seed**: Run [`supabase/seed.sql`](supabase/seed.sql) (or run `python -m app.seed` from `backend/` with credentials configured in `backend/.env`)
    - Populates the 3 original demo venues, 14 illustrative items with modifiers, public UConn location listings, all 115 listed items across The Coop, SAMBAZON, and Union Street Market, plus demo profiles.
+   - The 115 public-menu descriptions and dietary tags are illustrative demo copy; they are not official ingredient or allergen guidance. Re-running this seed updates those fields from `backend/data/uconn_demo_menus.json`.
 3. **Checkout Migration**: Run [`supabase/migrations/20261117120000_checkout.sql`](supabase/migrations/20261117120000_checkout.sql)
    - Installs the `place_order` stored procedure, `pickup_counters`, and idempotency constraints for atomic checkout.
 4. **Demo Top-Up Migration**: Run [`supabase/migrations/20261201140000_demo_deposits.sql`](supabase/migrations/20261201140000_demo_deposits.sql)

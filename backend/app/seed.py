@@ -296,9 +296,23 @@ existing_menu_keys = {(item["location_id"], item["name"]) for item in MENU_ITEMS
 for slug, menu_rows in public_menu_snapshot["menus"].items():
     location_id = PUBLIC_MENU_LOCATION_IDS[slug]
     for index, row in enumerate(menu_rows, start=1):
-        name, category, price = row[:3]
+        if isinstance(row, dict):
+            name = row["name"]
+            category = row["category"]
+            price = row["price"]
+            description = row.get("description", "")
+            dietary_tags = row.get("dietary_tags", [])
+        else:  # Backward compatibility with the original tuple snapshot.
+            name, category, price = row[:3]
+            description = row[3] if len(row) > 3 else ""
+            dietary_tags = row[4] if len(row) > 4 else []
         key = (location_id, name)
         if key in existing_menu_keys:
+            for existing in MENU_ITEMS_DATA:
+                if (existing["location_id"], existing["name"]) == key:
+                    existing["description"] = description
+                    existing["dietary_tags"] = dietary_tags
+                    break
             continue
         MENU_ITEMS_DATA.append({
             "id": LEGACY_PUBLIC_MENU_IDS.get(
@@ -307,10 +321,10 @@ for slug, menu_rows in public_menu_snapshot["menus"].items():
             ),
             "location_id": location_id,
             "name": name,
-            "description": row[3] if len(row) > 3 else "UConn menu listing; see the official menu for current ingredients and availability.",
+            "description": description,
             "category": category,
             "base_price": price,
-            "dietary_tags": [],
+            "dietary_tags": dietary_tags,
             "is_available": True,
         })
         existing_menu_keys.add(key)

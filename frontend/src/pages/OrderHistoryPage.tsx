@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDemo } from '../context/DemoContext';
 import type { OrderStatus } from '../types';
@@ -17,8 +18,17 @@ function formatDate(iso: string) {
 }
 
 export default function OrderHistoryPage() {
-  const { orders, orderHistoryLoading, orderHistoryError, refreshOrderHistory } = useDemo();
+  const { orders, orderHistoryLoading, orderHistoryError, refreshOrderHistory, refreshBalance } = useDemo();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    void refreshOrderHistory();
+    void refreshBalance();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refreshOrderHistory(true);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [refreshOrderHistory, refreshBalance]);
 
   return (
     <section className="mx-auto max-w-2xl">
