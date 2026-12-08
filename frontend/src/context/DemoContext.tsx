@@ -147,6 +147,8 @@ interface DemoContextType {
   demoAuth: DemoAuthSession | null;
   loginAsPersona: (persona: PresetDemoPersona) => Promise<void>;
   createTesterAccount: (displayName: string) => Promise<void>;
+  loginWithCredentials: (email: string, password: string, expectedRole: ViewRole) => Promise<void>;
+  registerStudentAccount: (displayName: string, email: string, password: string) => Promise<void>;
   logoutDemo: () => void;
 
   // Session: identity from the signed demo session; balances from the mock adapter
@@ -653,6 +655,44 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setViewRole(auth.role);
   }, []);
 
+  const submitAuthRequest = useCallback(async (path: string, payload: Record<string, unknown>, fallbackError: string) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      let message = `${fallbackError} (${response.status}).`;
+      try {
+        const body = await response.json() as { detail?: string | Array<{ msg?: string }> };
+        if (typeof body.detail === 'string') {
+          message = body.detail;
+        } else if (Array.isArray(body.detail) && body.detail[0]?.msg) {
+          message = body.detail[0].msg;
+        }
+      } catch {
+        // Keep the status-based message if the server has no JSON response.
+      }
+      throw new Error(message);
+    }
+
+    const auth = await response.json() as DemoAuthSession;
+    setDemoAuth(auth);
+    setViewRole(auth.role);
+  }, []);
+
+  const loginWithCredentials = useCallback(
+    (email: string, password: string, expectedRole: ViewRole) =>
+      submitAuthRequest('/api/auth/login', { email, password, expected_role: expectedRole }, 'Sign in failed'),
+    [submitAuthRequest]
+  );
+
+  const registerStudentAccount = useCallback(
+    (displayName: string, email: string, password: string) =>
+      submitAuthRequest('/api/auth/register', { display_name: displayName, email, password }, 'Account creation failed'),
+    [submitAuthRequest]
+  );
+
   const logoutDemo = useCallback(() => {
     setDemoAuth(null);
     setViewRole('student');
@@ -898,6 +938,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         demoAuth,
         loginAsPersona,
         createTesterAccount,
+        loginWithCredentials,
+        registerStudentAccount,
         logoutDemo,
         session,
         refreshBalance,

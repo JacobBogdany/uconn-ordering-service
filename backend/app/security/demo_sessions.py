@@ -56,10 +56,29 @@ def issue_demo_session(
     return token, user_id, role, expires_at
 
 
+def issue_user_session(
+    user_id: str,
+    role: AppRole,
+    display_name: str,
+) -> tuple[str, str, AppRole, datetime]:
+    settings = get_settings()
+    persona: DemoPersona = "operator" if role == "staff" else "student"
+    expires_at = datetime.now(UTC) + timedelta(minutes=settings.demo_session_ttl_minutes)
+    token = _serializer().dumps(
+        {
+            "sub": user_id,
+            "persona": persona,
+            "role": role,
+            "display_name": display_name,
+            "exp": int(expires_at.timestamp()),
+            "token_type": "user_auth",
+        }
+    )
+    return token, user_id, role, expires_at
+
+
 def verify_demo_session(token: str) -> dict[str, Any] | None:
     settings = get_settings()
-    if not settings.demo_mode:
-        return None
     try:
         claims = _serializer().loads(
             token,
@@ -69,6 +88,16 @@ def verify_demo_session(token: str) -> dict[str, Any] | None:
         return None
 
     if claims.get("role") not in {"student", "staff"}:
+        return None
+    if claims.get("token_type") == "user_auth":
+        try:
+            UUID(str(claims.get("sub")))
+        except (ValueError, TypeError, AttributeError):
+            return None
+        if claims.get("display_name"):
+            return claims
+        return None
+    if not settings.demo_mode:
         return None
     if claims.get("token_type") == "tester_demo":
         try:

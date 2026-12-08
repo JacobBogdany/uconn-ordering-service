@@ -12,13 +12,11 @@ bearer_scheme = HTTPBearer(auto_error=False)
 def require_demo_identity(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any]:
-    if not get_settings().demo_mode:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Demo sessions are disabled.")
     if credentials is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Bearer session required.")
     identity = verify_demo_session(credentials.credentials)
     if identity is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired demo session.")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired session.")
     return identity
 
 

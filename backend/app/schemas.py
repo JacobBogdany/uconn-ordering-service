@@ -21,6 +21,22 @@ class DemoAccountCreateRequest(BaseModel):
     display_name: str = Field(min_length=2, max_length=60)
 
 
+class AuthRegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=2, max_length=60)
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=6, max_length=128)
+
+
+class AuthLoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+    expected_role: AppRole | None = None
+
+
 class DemoLoginResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
