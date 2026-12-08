@@ -40,7 +40,7 @@ Own balance display, customization, cart, server-side pricing, and simulated che
 - [x] Verify that cart display and server total agree for combinations, quantities, and notes; handle changed/unavailable menu items gracefully. (`POST /api/orders/quote`; the cart shows the server's total, flags bad lines and offers one-click removal.)
 - [x] Confirm balance remains nonnegative and order snapshots preserve the purchased item/options if catalog data later changes. (Verified against a real Postgres in `verify_checkout_sql.py`.)
 - [x] Support any agreed cancellation/refund behavior only if time permits and implement it transactionally; otherwise document it as out of scope. (Documented as out of scope; see checkout_contract.md section 7.)
-- [ ] Walk through checkout on Jacob’s deployed app and fix the highest-impact mobile and error-state issues; send deployment/configuration issues to Jacob rather than changing deployment settings. (Needs the deployed URL and a browser; not done yet.)
+- [ ] Final-day live checkout walkthrough on Jacob’s deployed app: quote a customized cart, compare quote with receipt, verify unavailable-item recovery, top up demo funds, and report mobile/error-state defects. Jacob owns any deployment/configuration changes.
 
 **Acceptance:** deployed customer flow can browse, customize, pay with the agreed simulated method, receive one pickup code, and enter tracking with accurate receipt details.
 
@@ -49,6 +49,8 @@ Own balance display, customization, cart, server-side pricing, and simulated che
 - **Frontend:** `DemoContext` quotes the cart on every change and exposes `cartQuote`, `cartQuoteLoading`, `cartPriceNotices` and `removeUnavailableLines`; `CartDrawer` shows per-line problems, price-change notices and a disabled Place Order until the cart is clean. Mock mode (API `503`) keeps the local estimate.
 - **Tests:** `pytest backend/tests` now has 63 tests (8 new quote tests, including quote total == charged total for mixed lines/quantities/notes). `verify_checkout_sql.py` adds snapshot-immutability and nonnegative-balance checks.
 - **Out of scope:** cancellation/refunds for persisted orders (documented in the contract).
-- **For Jacob (deployment):** no new env vars or migrations. Run the two walkthrough checks below after redeploying.
-- **Walkthrough still to do on the deployed app (mobile width):** (1) add a customized latte plus a muffin, confirm the drawer total equals the receipt total; (2) as operator, mark the muffin unavailable while it is in the cart, then confirm the drawer flags it and checkout is blocked until it is removed; (3) place one order and confirm exactly one pickup code and the tracking page matches the receipt.
+- **For Jacob (deployment):** the quote endpoint adds no migration or environment variable. The later demo top-up feature does require `supabase/migrations/20261201140000_demo_deposits.sql`, which is listed in the README setup sequence.
+- **Walkthrough still to do on the deployed app (mobile width):** (1) add a customized latte and muffin, then compare quote and receipt totals; (2) mark the muffin unavailable while it is in the cart and confirm checkout stays blocked until removal; (3) place one order and confirm one pickup code and matching tracking receipt; (4) verify the demo top-up and student/operator histories after their database changes are deployed.
+
+**Final-day status (Dec 8, 2026; latest fetched main: `b2b66b6`):** Vin’s Milestone 3 quote, stale-cart handling, atomic checkout, and immutable receipt work is complete in the repository. The remaining owner task is the deployed walkthrough above. Do not mark it complete based only on local code or unit/SQL test documentation.
 

@@ -482,6 +482,49 @@ MODIFIER_OPTIONS_DATA = [
 ]
 
 
+def _add_public_menu_customizations() -> None:
+    """Attach sensible demo modifier choices to the curated public menus."""
+    templates = {
+        "drink": ("Milk", [("Whole milk", 0), ("Oat milk", .75), ("Almond milk", .75)]),
+        "coffee": ("Additions", [("Black", 0), ("Cream", 0), ("Milk", 0), ("Sugar", 0), ("Extra espresso shot", 1)]),
+        "bowl": ("Toppings", [("Banana", 0), ("Strawberries", .5), ("Blueberries", .5), ("Granola", 0), ("Coconut", .5), ("Honey", .5)]),
+        "salad": ("Add-ons", [("No dressing", 0), ("Ranch dressing", 0), ("Balsamic dressing", 0), ("Add chicken", 2), ("Add avocado", 1.5)]),
+        "burrito": ("Extras", [("No salsa", 0), ("No cheese", 0), ("Extra cheese", .75), ("Add sour cream", .5), ("Add guacamole", 1)]),
+        "pizza": ("Toppings", [("Extra cheese", .75), ("Mushrooms", .75), ("Peppers", .75), ("Onions", .75), ("Pepperoni", 1)]),
+        "sandwich": ("Extras", [("No cheese", 0), ("No sauce", 0), ("Extra cheese", .75), ("Add bacon", 1.25), ("Add avocado", 1)]),
+        "wrap": ("Extras", [("No lettuce", 0), ("No tomato", 0), ("No sauce", 0), ("Extra sauce", .5), ("Add cheese", .75)]),
+        "soup": ("Preparation", [("Regular", 0), ("Extra crackers", .25)]),
+        "bakery": ("Preparation", [("Warmed", 0), ("Not warmed", 0)]),
+    }
+    for item in MENU_ITEMS_DATA:
+        slug = next((key for key, loc_id in PUBLIC_MENU_LOCATION_IDS.items() if loc_id == item["location_id"]), None)
+        if not slug:
+            continue
+        text = f"{item['category']} {item['name']}".lower()
+        if slug == "sambazon-acai": kind = "bowl"
+        elif slug == "the-coop": kind = "wrap" if "wrap" in text else None
+        elif "market cafe" in item["category"].lower():
+            kind = "coffee" if any(w in text for w in ("coffee", "tea", "chai", "matcha", "espresso")) else "sandwich" if "sandwich" in text else "bakery" if "bakery" in item["category"].lower() else None
+        elif "salad" in text: kind = "salad"
+        elif any(w in text for w in ("burrito", "taco", "tostada")): kind = "burrito"
+        elif "pizza" in text: kind = "pizza"
+        elif any(w in text for w in ("wrap", "sub", "sandwich", "grinder")): kind = "wrap" if "wrap" in text else "sandwich"
+        elif any(w in text for w in ("soup", "mac & cheese")): kind = "soup"
+        elif "bakery" in item["category"].lower(): kind = "bakery"
+        else: kind = None
+        if not kind:
+            continue
+        group_name, choices = templates[kind]
+        item_id = item["id"]
+        group_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"huskybite-menu-customization:{item_id}:{group_name}"))
+        MODIFIER_GROUPS_DATA.append({"id": group_id, "menu_item_id": item_id, "name": group_name, "is_required": False, "min_select": 0, "max_select": 5 if kind in {"bowl", "salad", "burrito", "pizza", "sandwich", "wrap"} else 1, "sort_order": 1})
+        for index, (name, price) in enumerate(choices, 1):
+            MODIFIER_OPTIONS_DATA.append({"id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"huskybite-menu-customization:{item_id}:{group_name}:{name}")), "group_id": group_id, "name": name, "price_delta": price, "is_available": True, "sort_order": index})
+
+
+_add_public_menu_customizations()
+
+
 def seed_database() -> dict[str, int]:
     """Execute the idempotent seed against Supabase."""
     client = get_supabase_client()
