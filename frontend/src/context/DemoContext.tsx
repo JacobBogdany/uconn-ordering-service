@@ -193,7 +193,7 @@ interface DemoContextType {
   orders: Order[];
   orderHistoryLoading: boolean;
   orderHistoryError: string | null;
-  refreshOrderHistory: () => Promise<void>;
+  refreshOrderHistory: (silent?: boolean) => Promise<void>;
   depositDemoFunds: (amount: 10 | 25 | 50) => Promise<void>;
   /** HuskyBucks only. Rejects with CheckoutRuleError on any contract violation. */
   placeOrder: () => Promise<Order>;
@@ -259,11 +259,13 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('storage', handler);
   }, [demoAuth]);
 
-  const refreshOrderHistory = useCallback(async () => {
+  const refreshOrderHistory = useCallback(async (silent = false) => {
     if (!demoAuth || demoAuth.role !== 'student') return;
     const requestId = ++orderHistoryRequestRef.current;
-    setOrderHistoryLoading(true);
-    setOrderHistoryError(null);
+    if (!silent) {
+      setOrderHistoryLoading(true);
+      setOrderHistoryError(null);
+    }
     try {
       const response = await fetch(`${API_BASE_URL}/api/orders/mine`, {
         headers: { Authorization: `Bearer ${demoAuth.access_token}` },
@@ -279,9 +281,27 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         setOrderHistoryError(cause instanceof Error ? cause.message : 'Order history could not be loaded.');
       }
     } finally {
-      if (requestId === orderHistoryRequestRef.current) setOrderHistoryLoading(false);
+      if (!silent && requestId === orderHistoryRequestRef.current) setOrderHistoryLoading(false);
     }
   }, [demoAuth]);
+
+  // Operator cancellations and refunds can happen in another session/browser.
+  // Refresh the signed-in student's balance when they return and periodically
+  // while the app is open so the displayed HuskyBucks reflect the database.
+  useEffect(() => {
+    if (!studentId) return;
+    const syncBalance = () => {
+      if (!document.hidden) void refreshBalance();
+    };
+    window.addEventListener('focus', syncBalance);
+    document.addEventListener('visibilitychange', syncBalance);
+    const timer = window.setInterval(syncBalance, 15000);
+    return () => {
+      window.removeEventListener('focus', syncBalance);
+      document.removeEventListener('visibilitychange', syncBalance);
+      window.clearInterval(timer);
+    };
+  }, [studentId, refreshBalance]);
 
   useEffect(() => {
     if (!demoAuth || demoAuth.role !== 'student') {

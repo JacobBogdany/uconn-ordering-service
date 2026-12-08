@@ -1,126 +1,905 @@
 {
-  "snapshot_note": "Demo snapshot copied from the linked UConn menu pages as served for Nov 18-23, 2026. UConn notes that availability and prices can change.",
+  "snapshot_note": "Dated menu item names/prices are copied from the cited public UConn pages. Descriptions and dietary tags are illustrative demo copy, not official ingredient, allergen, or dietary certifications; verify with each venue before real-world use.",
   "menus": {
     "the-coop": [
-      ["BBQ Chicken Wrap & Fries", "Combos", 10.50],
-      ["Buffalo Chicken Wrap & Fries", "Combos", 10.50],
-      ["Flex Meal Chicken Tenders & Fries", "Combos", 7.00],
-      ["Honey Mustard Chicken Wrap & Fries", "Combos", 10.50],
-      ["Large Chicken Tender Meal", "Combos", 11.50],
-      ["Large Chicken Tenders & Fries", "Combos", 13.50],
-      ["Small Chicken Tender Meal", "Combos", 6.50],
-      ["Small Chicken Tenders & Fries", "Combos", 8.50],
-      ["BBQ Crispy Chicken Wrap", "Wraps", 9.50],
-      ["Buffalo Crispy Chicken Wrap", "Wraps", 9.50],
-      ["Honey Mustard Crispy Chicken Wrap", "Wraps", 9.50],
-      ["Order of Fries", "Sides", 3.50],
-      ["Gluten Free BBQ Chicken Wrap & Fries", "Gluten Free Wraps", 11.50],
-      ["Gluten Free BBQ Crispy Chicken Wrap", "Gluten Free Wraps", 11.00],
-      ["Gluten Free Buffalo Chicken Wrap & Fries", "Gluten Free Wraps", 11.50],
-      ["Gluten Free Buffalo Crispy Chicken Wrap", "Gluten Free Wraps", 11.00],
-      ["Gluten Free Honey Mustard Chicken Wrap & Fries", "Gluten Free Wraps", 11.50],
-      ["Gluten Free Honey Mustard Crispy Chicken Wrap", "Gluten Free Wraps", 11.00]
+      {
+        "name": "BBQ Chicken Wrap & Fries",
+        "category": "Combos",
+        "price": 10.5,
+        "description": "A crispy chicken wrap with barbecue sauce and golden fries on the side.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Buffalo Chicken Wrap & Fries",
+        "category": "Combos",
+        "price": 10.5,
+        "description": "A crispy chicken wrap with buffalo sauce and golden fries on the side.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Flex Meal Chicken Tenders & Fries",
+        "category": "Combos",
+        "price": 7.0,
+        "description": "A hearty serving of crispy chicken tenders with golden fries.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Honey Mustard Chicken Wrap & Fries",
+        "category": "Combos",
+        "price": 10.5,
+        "description": "A crispy chicken wrap with honey mustard sauce and golden fries on the side.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Large Chicken Tender Meal",
+        "category": "Combos",
+        "price": 11.5,
+        "description": "Crispy chicken tenders served as a filling meal.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Large Chicken Tenders & Fries",
+        "category": "Combos",
+        "price": 13.5,
+        "description": "A hearty serving of crispy chicken tenders with golden fries.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Small Chicken Tender Meal",
+        "category": "Combos",
+        "price": 6.5,
+        "description": "Crispy chicken tenders served as a filling meal.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Small Chicken Tenders & Fries",
+        "category": "Combos",
+        "price": 8.5,
+        "description": "A hearty serving of crispy chicken tenders with golden fries.",
+        "dietary_tags": []
+      },
+      {
+        "name": "BBQ Crispy Chicken Wrap",
+        "category": "Wraps",
+        "price": 9.5,
+        "description": "A crispy chicken wrap with barbecue sauce.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Buffalo Crispy Chicken Wrap",
+        "category": "Wraps",
+        "price": 9.5,
+        "description": "A crispy chicken wrap with buffalo sauce.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Honey Mustard Crispy Chicken Wrap",
+        "category": "Wraps",
+        "price": 9.5,
+        "description": "A crispy chicken wrap with honey mustard sauce.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Order of Fries",
+        "category": "Sides",
+        "price": 3.5,
+        "description": "A warm, golden side of fries, ready to pair with a campus favorite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Gluten Free BBQ Chicken Wrap & Fries",
+        "category": "Gluten Free Wraps",
+        "price": 11.5,
+        "description": "A chicken wrap on a gluten-free wrap with barbecue sauce and golden fries on the side.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Gluten Free BBQ Crispy Chicken Wrap",
+        "category": "Gluten Free Wraps",
+        "price": 11.0,
+        "description": "A chicken wrap on a gluten-free wrap with barbecue sauce.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Gluten Free Buffalo Chicken Wrap & Fries",
+        "category": "Gluten Free Wraps",
+        "price": 11.5,
+        "description": "A chicken wrap on a gluten-free wrap with buffalo sauce and golden fries on the side.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Gluten Free Buffalo Crispy Chicken Wrap",
+        "category": "Gluten Free Wraps",
+        "price": 11.0,
+        "description": "A chicken wrap on a gluten-free wrap with buffalo sauce.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Gluten Free Honey Mustard Chicken Wrap & Fries",
+        "category": "Gluten Free Wraps",
+        "price": 11.5,
+        "description": "A chicken wrap on a gluten-free wrap with honey mustard sauce and golden fries on the side.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Gluten Free Honey Mustard Crispy Chicken Wrap",
+        "category": "Gluten Free Wraps",
+        "price": 11.0,
+        "description": "A chicken wrap on a gluten-free wrap with honey mustard sauce.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      }
     ],
     "sambazon-acai": [
-      ["Huskies Açaí Bowl (Regular)", "Açaí Bowls", 13.50, "SAMBAZON açaí topped with granola, banana, blueberries, and coconut."],
-      ["Berry Açaí Bowl (Small)", "Açaí Bowls", 10.00, "SAMBAZON açaí topped with granola, banana, strawberries, and blueberries."],
-      ["Berry Açaí Bowl (Regular)", "Açaí Bowls", 13.00, "SAMBAZON açaí topped with granola, banana, strawberries, and blueberries."],
-      ["Protein Açaí Bowl (Small)", "Açaí Bowls", 11.50, "Açaí and peanut butter topped with granola, banana, almonds, cashews, cacao nibs, and coconut."],
-      ["Protein Açaí Bowl (Regular)", "Açaí Bowls", 13.50, "Açaí and peanut butter topped with granola, banana, almonds, cashews, cacao nibs, and coconut."],
-      ["Coconut Mango Açaí Bowl (Small)", "Açaí Bowls", 8.00, "SAMBAZON açaí topped with granola, banana, mango, and coconut."],
-      ["Coconut Mango Açaí Bowl (Regular)", "Açaí Bowls", 11.00, "SAMBAZON açaí topped with granola, banana, mango, and coconut."],
-      ["Strawberry Sunrise Açaí Bowl (Small)", "Açaí Bowls", 8.00, "SAMBAZON açaí topped with granola, strawberries, mango, and honey."],
-      ["Strawberry Sunrise Açaí Bowl (Regular)", "Açaí Bowls", 11.00, "SAMBAZON açaí topped with granola, strawberries, mango, and honey."],
-      ["Chocolate PB Açaí Bowl (Small)", "Açaí Bowls", 9.00, "SAMBAZON açaí topped with granola, banana, peanut butter, chocolate chunks, and sauce."],
-      ["Chocolate PB Açaí Bowl (Regular)", "Açaí Bowls", 12.00, "SAMBAZON açaí topped with granola, banana, peanut butter, chocolate chunks, and sauce."],
-      ["Create Your Own Açaí Bowl (Small)", "Açaí Bowls", 7.00, "SAMBAZON açaí topped with granola and banana; extra toppings cost more."],
-      ["Create Your Own Açaí Bowl (Regular)", "Açaí Bowls", 10.00, "SAMBAZON açaí topped with granola and banana; extra toppings cost more."]
+      {
+        "name": "Huskies Açaí Bowl (Regular)",
+        "category": "Açaí Bowls",
+        "price": 13.5,
+        "description": "SAMBAZON açaí topped with granola, banana, blueberries, and coconut.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Berry Açaí Bowl (Small)",
+        "category": "Açaí Bowls",
+        "price": 10.0,
+        "description": "SAMBAZON açaí topped with granola, banana, strawberries, and blueberries.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Berry Açaí Bowl (Regular)",
+        "category": "Açaí Bowls",
+        "price": 13.0,
+        "description": "SAMBAZON açaí topped with granola, banana, strawberries, and blueberries.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Protein Açaí Bowl (Small)",
+        "category": "Açaí Bowls",
+        "price": 11.5,
+        "description": "Açaí and peanut butter topped with granola, banana, almonds, cashews, cacao nibs, and coconut.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Protein Açaí Bowl (Regular)",
+        "category": "Açaí Bowls",
+        "price": 13.5,
+        "description": "Açaí and peanut butter topped with granola, banana, almonds, cashews, cacao nibs, and coconut.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Coconut Mango Açaí Bowl (Small)",
+        "category": "Açaí Bowls",
+        "price": 8.0,
+        "description": "SAMBAZON açaí topped with granola, banana, mango, and coconut.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Coconut Mango Açaí Bowl (Regular)",
+        "category": "Açaí Bowls",
+        "price": 11.0,
+        "description": "SAMBAZON açaí topped with granola, banana, mango, and coconut.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Strawberry Sunrise Açaí Bowl (Small)",
+        "category": "Açaí Bowls",
+        "price": 8.0,
+        "description": "SAMBAZON açaí topped with granola, strawberries, mango, and honey.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Strawberry Sunrise Açaí Bowl (Regular)",
+        "category": "Açaí Bowls",
+        "price": 11.0,
+        "description": "SAMBAZON açaí topped with granola, strawberries, mango, and honey.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Chocolate PB Açaí Bowl (Small)",
+        "category": "Açaí Bowls",
+        "price": 9.0,
+        "description": "SAMBAZON açaí topped with granola, banana, peanut butter, chocolate chunks, and sauce.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Chocolate PB Açaí Bowl (Regular)",
+        "category": "Açaí Bowls",
+        "price": 12.0,
+        "description": "SAMBAZON açaí topped with granola, banana, peanut butter, chocolate chunks, and sauce.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Create Your Own Açaí Bowl (Small)",
+        "category": "Açaí Bowls",
+        "price": 7.0,
+        "description": "SAMBAZON açaí topped with granola and banana; extra toppings cost more.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Create Your Own Açaí Bowl (Regular)",
+        "category": "Açaí Bowls",
+        "price": 10.0,
+        "description": "SAMBAZON açaí topped with granola and banana; extra toppings cost more.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      }
     ],
     "union-street-market": [
-      ["Garden Side Salad", "Market Express", 4.00],
-      ["Gluten Free Ham & Cheese Sandwich", "Market Express", 5.75],
-      ["Greek Blueberry Yogurt w/ Granola Parfait", "Market Express", 4.75],
-      ["Husky Peanut Butter & Jelly", "Market Express", 2.50],
-      ["Red Grapes By The Bunch", "Market Express", 4.25],
-      ["Turkey and Cheese Sandwich", "Market Express", 4.25],
-      ["12oz Coffee", "Market Cafe", 2.30],
-      ["12oz Milk", "Market Cafe", 1.75],
-      ["12oz Tea", "Market Cafe", 1.55],
-      ["16oz Coffee", "Market Cafe", 2.50],
-      ["16oz Hot Chai", "Market Cafe", 4.00],
-      ["16oz Tea", "Market Cafe", 1.75],
-      ["20oz Coffee", "Market Cafe", 2.70],
-      ["20oz Iced Coffee", "Market Cafe", 2.90],
-      ["20oz Iced Tea", "Market Cafe", 2.50],
-      ["Bacon Egg and Cheese Bagel", "Market Cafe", 6.00],
-      ["Banana Bread", "Market Cafe", 2.25],
-      ["Blueberry Muffin", "Market Cafe", 2.25],
-      ["Chocolate Chip Muffin", "Market Cafe", 2.25],
-      ["Chocolate Croissant", "Market Cafe", 2.50],
-      ["Cold Chai", "Market Cafe", 4.00],
-      ["Croissant", "Market Cafe", 2.50],
-      ["Egg and Cheese Bagel", "Market Cafe", 5.00],
-      ["Gluten Free Egg And Cheese Bagel", "Market Cafe", 6.00],
-      ["Hot Chocolate", "Market Cafe", 3.00],
-      ["Hot Cocoa", "Market Cafe", 3.00],
-      ["Hot Matcha", "Market Cafe", 4.00],
-      ["Iced Matcha", "Market Cafe", 4.00],
-      ["Italian Soda", "Market Cafe", 2.75],
-      ["Large Chocolate Chip Cookie", "Market Cafe", 2.25],
-      ["Large Cocoa Coffee", "Market Cafe", 2.75],
-      ["Large Milk Steamer", "Market Cafe", 3.00],
-      ["Medium Milk Steamer", "Market Cafe", 2.50],
-      ["Monin Syrup Option", "Market Cafe", 0.95],
-      ["Raspberry Croissant", "Market Cafe", 2.50],
-      ["Sausage Egg and Cheese Biscuit", "Market Cafe", 6.00],
-      ["Small Milk Steamer", "Market Cafe", 2.00],
-      ["Spritzer", "Market Cafe", 2.75],
-      ["Wrapped Brownie", "Market Cafe", 2.25],
-      ["Vegan Egg And Cheese On Bagel", "Market Cafe", 6.00],
-      ["Asiago Cheese Bagel", "Market Cafe Bakery", 1.95],
-      ["Cinnamon Raisin Bagel", "Market Cafe Bakery", 1.95],
-      ["Everything Bagel", "Market Cafe Bakery", 1.95],
-      ["Gluten Free Brownies", "Market Cafe Bakery", 2.25],
-      ["Jalapeno Cheddar Bagel", "Market Cafe Bakery", 1.95],
-      ["Plain Bagel", "Market Cafe Bakery", 1.95],
-      ["Vegan Chocolate Chip Cookie", "Market Cafe Bakery", 2.25],
-      ["California Chicken and Avocado Baguette", "Market Cafe Sandwiches", 7.45],
-      ["Caprese Baguette", "Market Cafe Sandwiches", 6.25],
-      ["Italian Combo", "Market Cafe Sandwiches", 5.95],
-      ["Beef Burrito", "Tostada Burritos", 8.75],
-      ["Beyond Beef Burrito", "Tostada Burritos", 8.75],
-      ["Chicken Burrito", "Tostada Burritos", 8.55],
-      ["Veggie Bean Burrito", "Tostada Burritos", 8.75],
-      ["Beef Taco Salad", "Tostada Salads", 9.75],
-      ["Beyond Beef Taco Salad", "Tostada Salads", 9.75],
-      ["Chicken Taco Salad", "Tostada Salads", 9.75],
-      ["Veggie Bean Taco Salad", "Tostada Salads", 9.75],
-      ["Chips and Guacamole", "Tostada", 5.25],
-      ["Chips and Salsa", "Tostada", 4.75],
-      ["Queso & Chips", "Tostada", 4.25],
-      ["Tortilla Chips (Side)", "Tostada", 2.75],
-      ["Beyond Beef Naked Burrito Bowl", "Tostada Naked Burritos", 8.75],
-      ["Naked Beef Bowl", "Tostada Naked Burritos", 8.75],
-      ["Naked Chicken Bowl", "Tostada Naked Burritos", 8.75],
-      ["Naked Veggie Bean Bowl", "Tostada Naked Burritos", 8.75],
-      ["Chef Special Bowl w/o Borders", "Bowls Without Borders", 9.99],
-      ["Build Your Own Salad", "Good Earth Salads", 6.75],
-      ["Build Your Own Salad Wrap", "Good Earth Wraps", 7.00],
-      ["Cheese Pizza", "Pompeii Pizza", 3.75],
-      ["Gluten Free Pizza", "Pompeii Pizza", 8.75],
-      ["Pepperoni Pizza", "Pompeii Pizza", 4.25],
-      ["3 Garlic Knots with Dipping Sauce", "Pompeii Subs and Pasta", 5.50],
-      ["Chicken Parm Sub", "Pompeii Subs and Pasta", 7.75],
-      ["Chicken Parmesan", "Pompeii Subs and Pasta", 3.40],
-      ["Gluten Free Pasta w/ Marinara", "Pompeii Subs and Pasta", 8.50],
-      ["Pasta & Alfredo Sauce", "Pompeii Subs and Pasta", 6.75],
-      ["Pasta and Grinder Extras", "Pompeii Subs and Pasta", 0.95],
-      ["Pasta and Marinara", "Pompeii Subs and Pasta", 6.75],
-      ["Steamed Broccoli", "Pompeii Subs and Pasta", 1.50],
-      ["Large Chicken Tortilla Soup", "Soups / Mac and Cheese", 8.25],
-      ["Large White Mac & Cheese", "Soups / Mac and Cheese", 8.25],
-      ["Small Chicken Tortilla Soup", "Soups / Mac and Cheese", 6.25],
-      ["Small White Mac & Cheese", "Soups / Mac and Cheese", 6.25]
+      {
+        "name": "Garden Side Salad",
+        "category": "Market Express",
+        "price": 4.0,
+        "description": "A fresh, crisp garden salad for a light meal or easy side.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Gluten Free Ham & Cheese Sandwich",
+        "category": "Market Express",
+        "price": 5.75,
+        "description": "A savory ham and cheese sandwich on a gluten-free bread option.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Greek Blueberry Yogurt w/ Granola Parfait",
+        "category": "Market Express",
+        "price": 4.75,
+        "description": "Creamy Greek-style yogurt layered with blueberries and crunchy granola.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Husky Peanut Butter & Jelly",
+        "category": "Market Express",
+        "price": 2.5,
+        "description": "A classic peanut butter and jelly sandwich, packed for an easy grab-and-go bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Red Grapes By The Bunch",
+        "category": "Market Express",
+        "price": 4.25,
+        "description": "A refreshing bunch of red grapes, ready to enjoy on the go.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Turkey and Cheese Sandwich",
+        "category": "Market Express",
+        "price": 4.25,
+        "description": "Sliced turkey and cheese stacked in a convenient grab-and-go sandwich.",
+        "dietary_tags": []
+      },
+      {
+        "name": "12oz Coffee",
+        "category": "Market Cafe",
+        "price": 2.3,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "12oz Milk",
+        "category": "Market Cafe",
+        "price": 1.75,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "12oz Tea",
+        "category": "Market Cafe",
+        "price": 1.55,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "16oz Coffee",
+        "category": "Market Cafe",
+        "price": 2.5,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "16oz Hot Chai",
+        "category": "Market Cafe",
+        "price": 4.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "16oz Tea",
+        "category": "Market Cafe",
+        "price": 1.75,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "20oz Coffee",
+        "category": "Market Cafe",
+        "price": 2.7,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "20oz Iced Coffee",
+        "category": "Market Cafe",
+        "price": 2.9,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "20oz Iced Tea",
+        "category": "Market Cafe",
+        "price": 2.5,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Bacon Egg and Cheese Bagel",
+        "category": "Market Cafe",
+        "price": 6.0,
+        "description": "A warm bagel sandwich with bacon egg and cheese bagel, made for a satisfying breakfast.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Banana Bread",
+        "category": "Market Cafe",
+        "price": 2.25,
+        "description": "A tender, bakery-style banana bread with a comforting fresh-baked finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Blueberry Muffin",
+        "category": "Market Cafe",
+        "price": 2.25,
+        "description": "A tender, bakery-style blueberry muffin with a comforting fresh-baked finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Chocolate Chip Muffin",
+        "category": "Market Cafe",
+        "price": 2.25,
+        "description": "A tender, bakery-style chocolate chip muffin with a comforting fresh-baked finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Chocolate Croissant",
+        "category": "Market Cafe",
+        "price": 2.5,
+        "description": "A tender, bakery-style chocolate croissant with a comforting fresh-baked finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Cold Chai",
+        "category": "Market Cafe",
+        "price": 4.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Croissant",
+        "category": "Market Cafe",
+        "price": 2.5,
+        "description": "A tender, bakery-style croissant with a comforting fresh-baked finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Egg and Cheese Bagel",
+        "category": "Market Cafe",
+        "price": 5.0,
+        "description": "A warm bagel sandwich with egg and cheese bagel, made for a satisfying breakfast.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Gluten Free Egg And Cheese Bagel",
+        "category": "Market Cafe",
+        "price": 6.0,
+        "description": "A warm bagel sandwich with egg and cheese bagel, made for a satisfying breakfast.",
+        "dietary_tags": [
+          "gluten-free",
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Hot Chocolate",
+        "category": "Market Cafe",
+        "price": 3.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Hot Cocoa",
+        "category": "Market Cafe",
+        "price": 3.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Hot Matcha",
+        "category": "Market Cafe",
+        "price": 4.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Iced Matcha",
+        "category": "Market Cafe",
+        "price": 4.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Italian Soda",
+        "category": "Market Cafe",
+        "price": 2.75,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Large Chocolate Chip Cookie",
+        "category": "Market Cafe",
+        "price": 2.25,
+        "description": "A tender, bakery-style large chocolate chip cookie with a comforting fresh-baked finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Large Cocoa Coffee",
+        "category": "Market Cafe",
+        "price": 2.75,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Large Milk Steamer",
+        "category": "Market Cafe",
+        "price": 3.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Medium Milk Steamer",
+        "category": "Market Cafe",
+        "price": 2.5,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Monin Syrup Option",
+        "category": "Market Cafe",
+        "price": 0.95,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Raspberry Croissant",
+        "category": "Market Cafe",
+        "price": 2.5,
+        "description": "A tender, bakery-style raspberry croissant with a comforting fresh-baked finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Sausage Egg and Cheese Biscuit",
+        "category": "Market Cafe",
+        "price": 6.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Small Milk Steamer",
+        "category": "Market Cafe",
+        "price": 2.0,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Spritzer",
+        "category": "Market Cafe",
+        "price": 2.75,
+        "description": "A campus café favorite from the Market Cafe menu, prepared for a quick and satisfying bite.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Wrapped Brownie",
+        "category": "Market Cafe",
+        "price": 2.25,
+        "description": "A tender, bakery-style wrapped brownie with a comforting fresh-baked finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Vegan Egg And Cheese On Bagel",
+        "category": "Market Cafe",
+        "price": 6.0,
+        "description": "A warm bagel sandwich with egg and cheese on bagel, made for a satisfying breakfast.",
+        "dietary_tags": [
+          "vegan",
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Asiago Cheese Bagel",
+        "category": "Market Cafe Bakery",
+        "price": 1.95,
+        "description": "A fresh-baked asiago cheese bagel, a simple café classic for breakfast or a snack.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Cinnamon Raisin Bagel",
+        "category": "Market Cafe Bakery",
+        "price": 1.95,
+        "description": "A fresh-baked cinnamon raisin bagel, a simple café classic for breakfast or a snack.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Everything Bagel",
+        "category": "Market Cafe Bakery",
+        "price": 1.95,
+        "description": "A fresh-baked everything bagel, a simple café classic for breakfast or a snack.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Gluten Free Brownies",
+        "category": "Market Cafe Bakery",
+        "price": 2.25,
+        "description": "A tender, bakery-style gluten free brownies with a comforting fresh-baked finish.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Jalapeno Cheddar Bagel",
+        "category": "Market Cafe Bakery",
+        "price": 1.95,
+        "description": "A fresh-baked jalapeno cheddar bagel, a simple café classic for breakfast or a snack.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Plain Bagel",
+        "category": "Market Cafe Bakery",
+        "price": 1.95,
+        "description": "A fresh-baked plain bagel, a simple café classic for breakfast or a snack.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Vegan Chocolate Chip Cookie",
+        "category": "Market Cafe Bakery",
+        "price": 2.25,
+        "description": "A tender, bakery-style vegan chocolate chip cookie with a comforting fresh-baked finish.",
+        "dietary_tags": [
+          "vegan",
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "California Chicken and Avocado Baguette",
+        "category": "Market Cafe Sandwiches",
+        "price": 7.45,
+        "description": "A fresh café sandwich featuring california chicken and avocado baguette, made for an easy, satisfying lunch.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Caprese Baguette",
+        "category": "Market Cafe Sandwiches",
+        "price": 6.25,
+        "description": "A fresh café sandwich featuring caprese baguette, made for an easy, satisfying lunch.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Italian Combo",
+        "category": "Market Cafe Sandwiches",
+        "price": 5.95,
+        "description": "A fresh café sandwich featuring italian combo, made for an easy, satisfying lunch.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Beef Burrito",
+        "category": "Tostada Burritos",
+        "price": 8.75,
+        "description": "A warm tortilla wrapped around a savory beef filling, built for a hearty campus lunch.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Beyond Beef Burrito",
+        "category": "Tostada Burritos",
+        "price": 8.75,
+        "description": "A warm tortilla wrapped around a savory plant-based Beyond beef filling, built for a hearty campus lunch.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Chicken Burrito",
+        "category": "Tostada Burritos",
+        "price": 8.55,
+        "description": "A warm tortilla wrapped around a savory chicken filling, built for a hearty campus lunch.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Veggie Bean Burrito",
+        "category": "Tostada Burritos",
+        "price": 8.75,
+        "description": "A warm tortilla wrapped around a savory seasoned veggie and bean filling, built for a hearty campus lunch.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Beef Taco Salad",
+        "category": "Tostada Salads",
+        "price": 9.75,
+        "description": "A crisp taco-style salad topped with savory beef flavor and a satisfying mix of textures.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Beyond Beef Taco Salad",
+        "category": "Tostada Salads",
+        "price": 9.75,
+        "description": "A crisp taco-style salad topped with savory plant-based Beyond beef flavor and a satisfying mix of textures.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Chicken Taco Salad",
+        "category": "Tostada Salads",
+        "price": 9.75,
+        "description": "A crisp taco-style salad topped with savory chicken flavor and a satisfying mix of textures.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Veggie Bean Taco Salad",
+        "category": "Tostada Salads",
+        "price": 9.75,
+        "description": "A crisp taco-style salad topped with savory seasoned veggie and bean flavor and a satisfying mix of textures.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Chips and Guacamole",
+        "category": "Tostada",
+        "price": 5.25,
+        "description": "Crunchy tortilla chips served with fresh-style guacamole.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Chips and Salsa",
+        "category": "Tostada",
+        "price": 4.75,
+        "description": "Crunchy tortilla chips served with a bright salsa.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Queso & Chips",
+        "category": "Tostada",
+        "price": 4.25,
+        "description": "Crunchy tortilla chips served with a creamy queso dip.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Tortilla Chips (Side)",
+        "category": "Tostada",
+        "price": 2.75,
+        "description": "Crunchy tortilla chips served with a simple, shareable side.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Beyond Beef Naked Burrito Bowl",
+        "category": "Tostada Naked Burritos",
+        "price": 8.75,
+        "description": "A hearty tortilla-free bowl built around plant-based Beyond beef, with room to tailor the finishing touches.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Naked Beef Bowl",
+        "category": "Tostada Naked Burritos",
+        "price": 8.75,
+        "description": "A hearty tortilla-free bowl built around beef, with room to tailor the finishing touches.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Naked Chicken Bowl",
+        "category": "Tostada Naked Burritos",
+        "price": 8.75,
+        "description": "A hearty tortilla-free bowl built around chicken, with room to tailor the finishing touches.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Naked Veggie Bean Bowl",
+        "category": "Tostada Naked Burritos",
+        "price": 8.75,
+        "description": "A hearty tortilla-free bowl built around seasoned veggie and bean, with room to tailor the finishing touches.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Chef Special Bowl w/o Borders",
+        "category": "Bowls Without Borders",
+        "price": 9.99,
+        "description": "A filling, globally inspired bowl centered on chef special bowl w/o borders, with a customizable finishing touch.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Build Your Own Salad",
+        "category": "Good Earth Salads",
+        "price": 6.75,
+        "description": "A fresh starting point for a custom salad; choose available toppings to make it your own.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Build Your Own Salad Wrap",
+        "category": "Good Earth Wraps",
+        "price": 7.0,
+        "description": "A fresh starting point for a custom salad; choose available toppings to make it your own.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Cheese Pizza",
+        "category": "Pompeii Pizza",
+        "price": 3.75,
+        "description": "A hot, oven-baked classic pizza with cheese, ready for a quick campus meal.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Gluten Free Pizza",
+        "category": "Pompeii Pizza",
+        "price": 8.75,
+        "description": "A hot, oven-baked gluten-free pizza with your favorite toppings, ready for a quick campus meal.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Pepperoni Pizza",
+        "category": "Pompeii Pizza",
+        "price": 4.25,
+        "description": "A hot, oven-baked classic pizza with pepperoni, ready for a quick campus meal.",
+        "dietary_tags": []
+      },
+      {
+        "name": "3 Garlic Knots with Dipping Sauce",
+        "category": "Pompeii Subs and Pasta",
+        "price": 5.5,
+        "description": "A shareable trio of warm garlic knots with dipping sauce.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Chicken Parm Sub",
+        "category": "Pompeii Subs and Pasta",
+        "price": 7.75,
+        "description": "A hearty chicken parmesan sub with savory Italian-inspired flavor.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Chicken Parmesan",
+        "category": "Pompeii Subs and Pasta",
+        "price": 3.4,
+        "description": "A comforting pasta dish finished with marinara sauce.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Gluten Free Pasta w/ Marinara",
+        "category": "Pompeii Subs and Pasta",
+        "price": 8.5,
+        "description": "A comforting pasta dish finished with marinara sauce.",
+        "dietary_tags": [
+          "gluten-free"
+        ]
+      },
+      {
+        "name": "Pasta & Alfredo Sauce",
+        "category": "Pompeii Subs and Pasta",
+        "price": 6.75,
+        "description": "A comforting pasta dish finished with creamy Alfredo sauce.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Pasta and Grinder Extras",
+        "category": "Pompeii Subs and Pasta",
+        "price": 0.95,
+        "description": "An add-on selection to round out a pasta or grinder order.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Pasta and Marinara",
+        "category": "Pompeii Subs and Pasta",
+        "price": 6.75,
+        "description": "A comforting pasta dish finished with marinara sauce.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Steamed Broccoli",
+        "category": "Pompeii Subs and Pasta",
+        "price": 1.5,
+        "description": "A simple serving of tender steamed broccoli for a lighter side.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Large Chicken Tortilla Soup",
+        "category": "Soups / Mac and Cheese",
+        "price": 8.25,
+        "description": "A warming chicken tortilla soup with a hearty, savory finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Large White Mac & Cheese",
+        "category": "Soups / Mac and Cheese",
+        "price": 8.25,
+        "description": "A creamy white cheddar-style mac and cheese, served in a generous portion.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      },
+      {
+        "name": "Small Chicken Tortilla Soup",
+        "category": "Soups / Mac and Cheese",
+        "price": 6.25,
+        "description": "A warming chicken tortilla soup with a hearty, savory finish.",
+        "dietary_tags": []
+      },
+      {
+        "name": "Small White Mac & Cheese",
+        "category": "Soups / Mac and Cheese",
+        "price": 6.25,
+        "description": "A creamy white cheddar-style mac and cheese, served in a generous portion.",
+        "dietary_tags": [
+          "vegetarian"
+        ]
+      }
     ]
   }
 }

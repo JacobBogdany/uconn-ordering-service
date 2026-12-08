@@ -48,6 +48,7 @@ export default function KDSPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(() => new Date());
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const selectionIsValid = locations.some((location) => location.id === locationFilter && location.ordering_ready);
@@ -195,6 +196,7 @@ export default function KDSPage() {
     if (!order || order.status !== 'RECEIVED' || !demoAuth || busyIds.has(orderId)) return;
     if (!window.confirm(`Cancel order ${order.pickup_code}? The student will be refunded if they paid with HuskyBucks.`)) return;
 
+    setNotice(null);
     mutationEpochRef.current += 1;
     pendingMutationsRef.current.set(orderId, 'CANCELLED');
     setQueue((prev) => prev.filter((item) => item.order_id !== orderId));
@@ -205,8 +207,18 @@ export default function KDSPage() {
         headers: { Authorization: `Bearer ${demoAuth.access_token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'CANCELLED' }),
       });
-      if (response.status === 503) cancelOrder(orderId);
-      else if (!response.ok) throw new Error(`Order cancellation failed (${response.status}).`);
+      if (response.status === 503) {
+        cancelOrder(orderId);
+        setNotice(`Order ${order.pickup_code} cancelled in demo mode. The local HuskyBucks balance was updated when applicable.`);
+      } else if (!response.ok) {
+        throw new Error(`Order cancellation failed (${response.status}).`);
+      } else {
+        const result = await response.json() as { refunded_amount?: number };
+        const refunded = Number(result.refunded_amount ?? 0);
+        setNotice(refunded > 0
+          ? `Order ${order.pickup_code} cancelled. $${refunded.toFixed(2)} HuskyBucks refunded.`
+          : `Order ${order.pickup_code} cancelled. No HuskyBucks refund was reported for this payment method.`);
+      }
       setError(null);
     } catch (cause) {
       pendingMutationsRef.current.delete(orderId);
@@ -258,6 +270,7 @@ export default function KDSPage() {
         </div>
       </div>
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{notice}</p>}
       {!locationFilter ? (
         <div className="py-24 text-center text-gray-400">
           <div className="mb-4 text-6xl">📍</div>
